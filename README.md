@@ -1,6 +1,6 @@
 # Demi-fond N'EPS
 
-CA1 · Demi-fond · performance auto-référencée · Quentin Delisle · socle N'EPS 1.3.0 · **v2.8.2**
+CA1 · Demi-fond · performance auto-référencée · Quentin Delisle · socle N'EPS 1.3.0 · **v2.8.4**
 
 ## Fichiers
 
@@ -96,3 +96,13 @@ Nouvelles situations à ajouter dans la Programmation des leçons (le cycle par 
 
 - Tuiles d'arrivée compactes (course chronométrée, All finishers, pelotons, évaluation 3 × 500 m) : 5 colonnes sur tablette, temps court à côté du prénom (2'10"6), boutons « 🏁 Arrivée » et « ✎ Temps » sur une ligne, 🚩 abandon en haut à droite.
 - Voix All finishers : « Léa et Tom, dans 10 secondes », puis coup de sifflet.
+
+## Version 2.8.3
+
+- All finishers : coup de sifflet des départs fiabilisé sur tablette (iPad, Android). Le sifflet est un fichier son joué par le lecteur média, déverrouillé quand on appuie sur ▶ ; il n'est plus bloqué après la synthèse vocale. Si sifflet et annonce tombent en même temps, le sifflet passe d'abord.
+- Les coureurs qui partent moins de 10 s après le top sont annoncés à l'appui sur ▶ (« Léa, dans 3 secondes »).
+
+## Version 2.8.4
+
+- **🐇 Bonus pelotons /5** dans l'Évaluation par blocs et l'export Excel : moyenne des notes /10 de toutes les courses en pelotons du cycle, classement de la classe, puis bonus par cinquième de classe (20 % les mieux classés → 5, 20–40 % → 4, 40–60 % → 3, 60–80 % → 2, 20 % derniers → 1). Élève sans course en pelotons : —. À saisir à part (bonus) dans Pronote.
+- La fiche élève « 📝 Comment je suis évalué·e » explique le bonus (note /10 d'une course, moyenne, classement, barème).

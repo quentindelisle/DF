@@ -343,6 +343,15 @@ function dfEvalFiche(){
       <p>Tes observateurs et ton professeur regardent ta façon de courir. Le professeur compte pour <b>2/3</b>, tes observateurs pour <b>1/3</b>. Pour chaque pilier, c'est ton <b>dernier</b> niveau observé par le professeur qui compte : tu peux donc progresser jusqu'au bout.</p>
       <div class="scroll-x"><table class="tbl df-evpil"><thead><tr><th>Pilier</th><th>Ce qu'on regarde</th><th>Du moins bien… au mieux</th><th>Leçons</th></tr></thead><tbody>
       ${pl.map(({ p, ls, m }) => `<tr><td><b>${esc(p.n)}</b>${p.ou ? `<br><small class="muted">📍 ${esc(p.ou)}</small>` : ''}</td><td><small>${p.crit.map(esc).join(' · ')}</small></td><td><small>${m === 'desc' ? p.desc.map(d => esc(d.l)).join(' → ') : m === 'on' ? 'chaque critère : oui ou non' : 'note de 1 à 10'}</small></td><td>${ls.length ? L(ls) : '—'}</td></tr>`).join('')}</tbody></table></div>`); }
+  /* 5. bonus pelotons */
+  const PL = X.filter(x => x.e.t === 'pelotons');
+  if (PL.length) { const e = PL[PL.length - 1].e, ls = [...new Set(PL.map(x => x.l))], vma = 12;
+    blocks.push(`<h3>🐇 Bonus · La course en pelotons · /5 <small class="muted">(leçon${ls.length > 1 ? 's' : ''} ${L(ls)} · points en plus)</small></h3>
+      <p>À chaque course en pelotons, tu marques une note <b>sur 10</b> :</p>
+      ${li([`<b>Ta vitesse /5</b> : le % de ta VMA tenu sur ${e.d} m. 135 % et plus = 5 ; chaque tranche de 5 % en dessous enlève ½ point (125 % = 4 · 115 % = 3 · 100 % = 1,5). Exemple avec une VMA de ${vma} km/h : 5/5 en ${ts(dfTime(e.d, vma, 135))}, 3/5 en ${ts(dfTime(e.d, vma, 115))}.`, '<b>+ ton joker</b>, s\'il est réussi et validé par ton observateur (par exemple 7 pts pour « personne ne me double »).', 'Une course compte au maximum 10 ; ce qui dépasse est gardé en réserve pour la course suivante.'])}
+      <p>On fait la <b>moyenne de toutes tes courses en pelotons</b> du cycle, puis la classe est classée. Ton bonus dépend de ta place :</p>
+      <table class="tbl"><thead><tr><th>Ma place dans la classe</th><th>les 20 % premiers</th><th>20 à 40 %</th><th>40 à 60 %</th><th>60 à 80 %</th><th>les 20 % derniers</th></tr></thead><tbody><tr><td>Bonus /5</td><td><b>5</b></td><td><b>4</b></td><td><b>3</b></td><td><b>2</b></td><td><b>1</b></td></tr></tbody></table>
+      <p class="muted">Comme ta vitesse est calculée avec <b>ta</b> VMA, tout le monde peut être en haut du classement : il faut courir vite pour ton niveau et choisir le bon joker.</p>`); }
   /* niveaux des fils */
   const fils = [FR, FB].filter(Boolean);
   const lv = fils.length ? `<h3>⚖️ Comment on passe au niveau du fil</h3>
@@ -351,8 +360,8 @@ function dfEvalFiche(){
       <p class="muted">Sur ta fiche (tablette), ${fils.length > 1 ? 'les pelotes montrent' : 'la pelote montre'} ton niveau à chaque leçon : tu peux suivre où tu en es.</p>` : '';
   const tot = parts.reduce((a, p) => a + p[2], 0);
   modal(`<h2>📝 Comment je suis évalué·e en demi-fond</h2><p class="muted">Fiche élève · ${esc(className())} · cycle de ${S.settings.nbLessons} leçons</p>
-    <div class="df-evsum">${parts.map(([n, d, m]) => `<div><b>${n}</b><small>${d}</small><span>/${m}</span></div>`).join('')}</div>
-    <p>Mon évaluation est faite de <b>${parts.length} parties</b>, notées séparément (${parts.map(p => p[2]).join(' + ')} = ${tot} points). Le principe : <b>je suis comparé·e à moi-même</b>, grâce à ma VMA.</p>
+    <div class="df-evsum">${parts.map(([n, d, m]) => `<div><b>${n}</b><small>${d}</small><span>/${m}</span></div>`).join('')}${PL.length ? '<div><b>🐇 Bonus</b><small>Course en pelotons</small><span>+5</span></div>' : ''}</div>
+    <p>Mon évaluation est faite de <b>${parts.length} parties</b>, notées séparément (${parts.map(p => p[2]).join(' + ')} = ${tot} points)${PL.length ? ', <b>plus un bonus /5</b> pour la course en pelotons' : ''}. Le principe : <b>je suis comparé·e à moi-même</b>, grâce à ma VMA.</p>
     ${blocks.join('')}${lv}
     <h3>💡 Mes conseils</h3>${li(['Connais ta VMA par cœur et calcule tes temps cibles avant l\'évaluation.', ...(EV.length ? [`Sur les ${EV[EV.length - 1].e.d} m, la régularité vaut 3 points : ne pars pas trop vite à la première course.`] : []), 'Chaque leçon compte pour les fils : on ne rattrape pas une leçon où on a abandonné.', 'Observer, c\'est aussi être noté : prends ton rôle d\'observateur au sérieux.'])}
     <div class="btn-row spread no-print" style="margin-top:12px"><button class="btn" data-print>🖨 Imprimer</button><button class="btn primary" data-close>Fermer</button></div>`, { wide: true });

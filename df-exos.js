@@ -411,8 +411,8 @@ function dfAfNextTxt(c, el){
 const dfAnd = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1] : (L[0] || '');
 setInterval(() => { Object.entries(DFC).forEach(([key, c]) => { if (!c.run || !c.af) return; const el = dfChrNow(c), pv = c._afp ?? -1;
   const at = d => c.af.filter(a => a.off - d > 0.01 && a.off - d > pv && a.off - d <= el);
-  if (at(0).length) dfSnd.whistle();                                     // départ : coup de sifflet seul
-  const soon = at(10); if (soon.length) dfSay(dfAnd(soon.map(a => a.nm)) + ', dans 10 secondes');
+  const go = at(0).length > 0; if (go) dfSnd.whistle();                    // départ : coup de sifflet seul
+  const soon = at(10); if (soon.length) dfSay(dfAnd(soon.map(a => a.nm)) + ', dans 10 secondes', go ? 0.9 : 0);   // la voix attend la fin du sifflet
   c._afp = el;
   const nx = document.querySelector(`[data-afnext="${key}"]`); if (nx) nx.innerHTML = dfAfNextTxt(c, el);
   document.querySelectorAll(`[data-afw="${key}"]`).forEach(sp => { sp.textContent = dfAfWait(c, el, +sp.dataset.off); }); }); }, 250);
@@ -449,12 +449,14 @@ Object.assign(ACT, {
   dfTabSel: d => { ROOT.dfTab = +d.k; save(); rerender(); },
   dfSer: d => { UI.dfSer = +d.s; rerender(); },
   dfK: d => { UI.dfK = +d.k; rerender(); },
-  dfChr: d => { const c = dfChr(d.key); if (d.a === 'go') { c.t0 = performance.now() / 1000; c.run = true; c._afp = -1; beepGo(); keepAwake(true); } else { c.run = false; keepAwake(false); } rerender(); },
+  dfChr: d => { const c = dfChr(d.key); if (d.a === 'go') { c.t0 = performance.now() / 1000; c.run = true; c._afp = -1; dfAudioUnlock(); beepGo(); keepAwake(true);
+      if (c.af) { const G = {}; c.af.filter(a => a.off > 0.01 && a.off <= 10).forEach(a => (G[a.off] = G[a.off] || []).push(a.nm));   // départs à moins de 10 s du top
+        const T = Object.entries(G).sort((p, q) => p[0] - q[0]).map(([o, L]) => `${dfAnd(L)}, dans ${Math.round(+o)} seconde${Math.round(+o) > 1 ? 's' : ''}`); if (T.length) dfSay(T.join('. '), 0.4); } } else { c.run = false; keepAwake(false); } rerender(); },
   dfAfFin: d => { const c = dfChr(d.key); if (!c.run) return; const n = curLesson(), e = dfEx(n, +d.i), off = +d.off || 0, t = r10(dfChrNow(c) - off, 2);
     if (t <= 0) return toast(`⏳ ${nameOf(d.sid)} n'est pas encore parti`);
     if (e && t < e.d / (26 / 3.6)) return toast('⚠️ Temps impossible (plus de 26 km/h) : attendez l\'arrivée');
     dfSetX(n, d.sid, +d.i, o => { o.c = o.c || []; o.c[+d.k] = { ...(o.c[+d.k] || {}), t, af: off, ...(d.tv ? { tv: +d.tv } : {}) }; }); beepShort(); rerender(); },
-  dfAfSay: d => { const c = dfChr(d.key); if (!c.af || !c.af.length) return; const G = {}; c.af.forEach(a => (G[a.off] = G[a.off] || []).push(a.nm));
+  dfAfSay: d => { dfAudioUnlock(); const c = dfChr(d.key); if (!c.af || !c.af.length) return; const G = {}; c.af.forEach(a => (G[a.off] = G[a.off] || []).push(a.nm));
     dfSay('Ordre des départs. ' + Object.entries(G).sort((a, b) => a[0] - b[0]).map(([o, L]) => (+o ? `À ${dfSayT(+o)} : ` : 'Au top : ') + L.join(', ')).join('. ') + '.'); toast('📣 Ordre des départs annoncé'); },
   dfFin: d => { const c = dfChr(d.key); if (!c.run) return; const t = r10(dfChrNow(c), 2), n = curLesson(), e = dfEx(n, +d.i);
     if (e && t < e.d / (26 / 3.6)) return toast('⚠️ Temps impossible (plus de 26 km/h) : attendez l\'arrivée');

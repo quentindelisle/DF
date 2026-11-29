@@ -344,6 +344,16 @@ function dfFilBleu(sid, X){
   const v = el == null && pr == null ? null : el != null && pr != null ? dfQ(pr * 4 + el * 2) : dfQ((pr ?? el) * 6);
   return { v, txt: `enseignant ${pr == null ? '—' : Math.round(pr * 100) + ' %'}${pp.length ? ` (${pp.length}/${DF_PIL.length} piliers)` : ''} · observateurs ${el == null ? '—' : Math.round(el * 100) + ' %'}` };
 }
+/* 🐇 Bonus pelotons /5 : moyenne des notes /10 de toutes les courses en pelotons du cycle, classement de la classe,
+   bonus par cinquième de classe (20 % les mieux classés → 5 … 20 % les moins bien classés → 1) */
+const DF_PEL_BANDS = [[0.2, 5], [0.4, 4], [0.6, 3], [0.8, 2], [1.01, 1]];
+function dfPelRank(){
+  const X = dfAllEx().filter(x => x.e.t === 'pelotons'), R = {};
+  sortedStudents().forEach(s => { const N = X.map(x => ({ l: x.l, v: dfPelNote(x.l, s.id, x.i, x.e).note })).filter(q => q.v != null); if (N.length) R[s.id] = { avg: r10(avg(N.map(q => q.v)), 2), n: N.length, ls: [...new Set(N.map(q => q.l))] }; });
+  const L = Object.values(R), nb = L.length;
+  Object.values(R).forEach(r => { r.rank = 1 + L.filter(q => q.avg > r.avg).length; r.nb = nb; r.bonus = (DF_PEL_BANDS.find(([p]) => (r.rank - 1) / nb < p) || [0, 1])[1]; });
+  return R;
+}
 function dfEvalBlocks(sid){
   const X = dfAllEx(), B = {};
   /* AFL1 : 3 × 500 m /12 (meilleure évaluation) */
@@ -357,6 +367,11 @@ function dfEvalBlocks(sid){
     B[k + 'Txt'] = (id === 'FR' ? FR.short : FB.txt) + (C ? ` · niveau retenu : ${COMP_LV[C].n}${a !== F.v ? ` (proposé ${F.v == null ? '—' : fmtN(F.v, 2)})` : ''}` : ' · niveau final à choisir');
     B[k + 'Det'] = (id === 'FR' ? FR.txt : FB.txt) + (C ? ` · niveau retenu : ${COMP_LV[C].n}` : ''); });
   B.frCour = FR.cour; B.frObs = FR.obs;
+  /* 🐇 Bonus pelotons /5 */
+  const P = (dfEvalBlocks._pr && dfEvalBlocks._t > Date.now() - 300) ? dfEvalBlocks._pr : (dfEvalBlocks._pr = dfPelRank()); dfEvalBlocks._t = Date.now();
+  const pr = P[sid]; B.pel = pr ? pr.bonus : null;
+  B.pelTxt = pr ? `${pr.rank}${pr.rank === 1 ? 'er' : 'e'}/${pr.nb} · moy. ${fmtN(pr.avg, 1)}/10` : '';
+  B.pelDet = pr ? `classement ${pr.rank}${pr.rank === 1 ? 'er' : 'e'} sur ${pr.nb} · moyenne des courses en pelotons ${fmtN(pr.avg, 2)}/10 (leçon${pr.ls.length > 1 ? 's' : ''} ${pr.ls.join(', ')})` : '';
   return B;
 }
 /* niveaux des fils ↔ note /6 : Insuffisante 0–1,5 · Fragile 1,5–3 · Satisfaisante 3–4,5 · Très bonne 4,5–6 */
@@ -372,9 +387,9 @@ frDetailView = sid => _dfFrDetail(sid).replace(/ \(moyenne [^)]*\)/g, '')
   + `<div class="card"><h3>Notes /6</h3>${FRS.map(fr => { const v = dfFilProp(fr, sid); if (v === undefined) return ''; const C = frFinal(fr, sid), a = dfFilAdj(v, C);
     return `<p>${yarnIcon(fr, 18)} <b>${esc(fr.nom)}</b> : proposée <b>${v == null ? '—' : fmtN(v, 2)}/6</b>${v != null ? ` (${COMP_LV[dfLvOf6(v)].n})` : ''}${C ? ` → niveau retenu <b>${COMP_LV[C].n}</b> → note <b>${fmtN(a, 2)}/6</b>` : ' · choisissez le niveau final ci-dessus pour valider ou ajuster'}</p>`; }).join('')}
     <p class="muted">Le niveau final est votre décision : la note reste celle proposée si elle est dans le niveau choisi, sinon elle est ramenée dans ce niveau (Insuffisante 0–1,5 · Fragile 1,5–3 · Satisfaisante 3–4,5 · Très bonne 4,5–6).</p></div>`;
-const DF_BLOCKS = [['afl1', 'AFL1 · 3 × 500 m', 12], ['bats', 'Bats tes perfs', 6], ['frInv', '🔴 Fil rouge · Investissement', 6], ['frPil', '🔵 Fil bleu · Piliers', 6]];
+const DF_BLOCKS = [['afl1', 'AFL1 · 3 × 500 m', 12], ['bats', 'Bats tes perfs', 6], ['frInv', '🔴 Fil rouge · Investissement', 6], ['frPil', '🔵 Fil bleu · Piliers', 6], ['pel', '🐇 Bonus pelotons', 5]];
 function dfProfEval(){
-  return `<div class="card"><h3>📝 Évaluation par blocs</h3><p class="muted">Chaque bloc est affiché séparément (pas de total). Survolez ou touchez une case pour le détail. <b>Fil rouge /6</b> = investissement comme coureur /3 (exercices sans abandon, cibles des fractionnés) + comme observateur /3 (observations faites, accord avec l'enseignant). <b>Fil bleu /6</b> = piliers techniques : notes de l'enseignant (2/3, 🎓 Piliers) et des observateurs (1/3).</p>
+  return `<div class="card"><h3>📝 Évaluation par blocs</h3><p class="muted">Chaque bloc est affiché séparément (pas de total). Survolez ou touchez une case pour le détail. <b>Fil rouge /6</b> = investissement comme coureur /3 (exercices sans abandon, cibles des fractionnés) + comme observateur /3 (observations faites, accord avec l'enseignant). <b>Fil bleu /6</b> = piliers techniques : notes de l'enseignant (2/3, 🎓 Piliers) et des observateurs (1/3). <b>🐇 Bonus pelotons /5</b> = classement de la classe sur la moyenne des courses en pelotons (/10) : 20 % les mieux classés → 5, puis 4, 3, 2, et 1 pour les 20 % derniers ; à saisir à part (bonus).</p>
       <div class="btn-row"><button class="btn primary" data-action="dfEvalXls">📊 Export Excel</button><button class="btn" data-action="dfEvalFiche">📖 Fiche élève : comment je suis évalué</button></div></div>
     <div class="card scroll-x"><table class="tbl"><thead><tr><th>Élève</th>${DF_BLOCKS.map(([, l, m]) => `<th>${esc(l)}<br><small>/${m}</small></th>`).join('')}</tr></thead><tbody>
     ${sortedStudents().map(s => { const B = dfEvalBlocks(s.id); return `<tr><td class="nm">${band(s.id)}${esc(nameOf(s.id))}</td>${DF_BLOCKS.map(([k]) => `<td title="${esc(B[k + 'Det'] || B[k + 'Txt'] || '')}"><b>${B[k] == null ? '—' : fmtN(B[k], 2)}</b>${B[k + 'Txt'] ? `<br><small>${esc(B[k + 'Txt'])}</small>` : ''}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;

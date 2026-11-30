@@ -1,6 +1,6 @@
 # Demi-fond N'EPS
 
-CA1 · Demi-fond · performance auto-référencée · Quentin Delisle · socle N'EPS 1.3.0 · **v2.8.4**
+CA1 · Demi-fond · performance auto-référencée · Quentin Delisle · socle N'EPS 1.3.0 · **v2.8.5**
 
 ## Fichiers
 
@@ -106,3 +106,9 @@ Nouvelles situations à ajouter dans la Programmation des leçons (le cycle par 
 
 - **🐇 Bonus pelotons /5** dans l'Évaluation par blocs et l'export Excel : moyenne des notes /10 de toutes les courses en pelotons du cycle, classement de la classe, puis bonus par cinquième de classe (20 % les mieux classés → 5, 20–40 % → 4, 40–60 % → 3, 60–80 % → 2, 20 % derniers → 1). Élève sans course en pelotons : —. À saisir à part (bonus) dans Pronote.
 - La fiche élève « 📝 Comment je suis évalué·e » explique le bonus (note /10 d'une course, moyenne, classement, barème).
+
+## Version 2.8.5
+
+- Course en pelotons : le bouton du joker sert à tout. Avant l'arrivée, il permet de choisir le joker ; après l'arrivée, chaque toucher le fait passer de « à valider » à « ✅ atteint » puis « ❌ pas atteint » (✎ pour changer de joker). Joker « lièvre » atteint : ligne « Doublés : − n + » pour le nombre de coureurs doublés (les boutons ne sont plus coupés dans les tuiles compactes). Texte d'explication 1-2-3-4 retiré.
+- Le drapeau 🚩 est remplacé par un bouton « Abandon » (rouge « Abandon ✓ » une fois coché ; toucher à nouveau pour annuler), dans tous les exercices.
+- Bouton de départ des chronos : 🗣️ Départ (au lieu du pistolet).

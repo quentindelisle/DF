@@ -371,8 +371,8 @@ viewEntry = function(){
   h += `<div class="card df-ref">⚡ VMA de référence : ${ref ? `<b>${fmtN(ref.v, 1)} km/h</b> <span class="muted">(${esc(ref.src)})</span>` : '<b>—</b>'} · distance de la leçon : <b>${dfKm(C.L.dist)}</b></div>`;
   h += dfExs(n).map((e, i) => { if (!dfConc(e, sid)) return ''; const x = dfX(n, sid, i), done = dfExDone(n, sid, i);
     return `<div class="card df-exline" style="--xc:${DFX[e.t].c}"><div class="btn-row spread"><b>${DFX[e.t].ico} ${i + 1}. ${esc(DFX[e.t].n)}</b>
-      <div class="btn-row"><span class="muted">${x && x.ab ? '🚩 Abandon' : done ? '✓ fait' : x ? '… en cours' : '—'}${dfExDist(n, sid, i) ? ' · ' + dfKm(dfExDist(n, sid, i)) : ''}</span>
-      <button class="btn small ${x && x.ab ? 'red' : 'ghost'}" data-action="dfAb" data-i="${i}" data-sid="${sid}">🚩 Abandon</button>
+      <div class="btn-row"><span class="muted">${x && x.ab ? '✋ Abandon' : done ? '✓ fait' : x ? '… en cours' : '—'}${dfExDist(n, sid, i) ? ' · ' + dfKm(dfExDist(n, sid, i)) : ''}</span>
+      <button class="btn small ${x && x.ab ? 'red' : 'ghost'}" data-action="dfAb" data-i="${i}" data-sid="${sid}">✋ Abandon</button>
       <button class="btn small" data-action="dfOpen" data-i="${i}">Ouvrir ▸</button></div></div>${DF_LINE[e.t] ? DF_LINE[e.t](n, sid, i, e) : ''}</div>`; }).join('');
   h += obsCard(n, sid);
   if (isProf() && UI.profUnlocked) h += `<div class="card"><h3>📝 Remarque de l'enseignant <small class="muted">(reste sur cette tablette)</small></h3>
@@ -390,7 +390,7 @@ function dfTile(sid, inner, opts = {}){
   const nm = `<span class="name">${esc(nameOf(sid))}</span>`;
   return `<div class="tile df-tile ${opts.cls || ''} ${isOff(a) ? 'off' : ''}" ${opts.attrs || ''} style="${opts.style || ''}">${band(sid)}${opts.right != null ? `<div class="df-th">${nm}${opts.right}</div>` : nm}${inner}</div>`;
 }
-const dfAbBtn = (n, i, sid) => { const x = dfX(n, sid, i); return `<button class="df-ab ${x && x.ab ? 'on' : ''}" data-action="dfAb" data-i="${i}" data-sid="${sid}" title="Abandon">🚩</button>`; };
+const dfAbBtn = (n, i, sid) => { const x = dfX(n, sid, i); return `<button class="df-ab ${x && x.ab ? 'on' : ''}" data-action="dfAb" data-i="${i}" data-sid="${sid}" title="Indiquer que l'élève a abandonné (toucher à nouveau pour annuler)">${x && x.ab ? 'Abandon ✓' : 'Abandon'}</button>`; };
 
 /* ---------- Actions communes ---------- */
 Object.assign(ACT, {

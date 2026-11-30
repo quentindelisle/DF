@@ -186,7 +186,7 @@ const dfChrNow = c => c.run ? performance.now() / 1000 - c.t0 : 0;
 setInterval(() => { Object.entries(DFC).forEach(([k, c]) => { if (!c.run) return; const el = document.querySelector(`[data-dfc="${k}"]`); if (el) el.textContent = dfTc(dfChrNow(c)); }); }, 100);
 function dfChrHTML(key){ const c = dfChr(key);
   return `<div class="df-timer ${c.run ? 'run' : ''}"><div><small>Chrono de la série</small><b data-dfc="${key}">${dfTc(dfChrNow(c))}</b></div>
-    <div class="btn-row">${c.run ? `<button class="btn red" data-action="dfChr" data-key="${key}" data-a="stop">⏹ Arrêter</button>` : `<button class="btn green" data-action="dfChr" data-key="${key}" data-a="go">🔫 Départ</button>`}</div></div>`; }
+    <div class="btn-row">${c.run ? `<button class="btn red" data-action="dfChr" data-key="${key}" data-a="stop">⏹ Arrêter</button>` : `<button class="btn green" data-action="dfChr" data-key="${key}" data-a="go">🗣️ Départ</button>`}</div></div>`; }
 
 /* =====================================================================
    COURSE EN PELOTONS
@@ -222,13 +222,12 @@ function dfPelotonsView(n, i, e){
   const list = sortedStudents().filter(s => teams[s.id] === ser && dfPresent(n, s.id));
   let h = `<div class="filters"><b>Série :</b>${Array.from({ length: ns }, (_, s) => `<button class="chip ${s === ser ? 'on' : ''}" data-action="dfSer" data-s="${s}"><span class="dot" style="background:${dfTeamCol(s).c}"></span>${esc(dfTeamCol(s).n)}</button>`).join('')}</div>
     <div class="filters"><b>Course :</b>${Array.from({ length: e.nb }, (_, q) => `<button class="chip ${q === k ? 'on' : ''}" data-action="dfK" data-k="${q}">${q + 1}</button>`).join('')}</div>
-    <p class="muted">1. Chaque coureur choisit son joker. 2. Le starter donne le départ. 3. L'observateur touche <b>🏁</b> quand son coureur passe la ligne. 4. Il valide le joker ✓ / ✗.</p>
     ${dfChrHTML(key)}<div class="tiles df-wide">${list.map(s => { const x = dfX(n, s.id, i) || {}, cc = (x.c || [])[k] || {}, ref = dfVmaRef(n, s.id, i), J = dfJok(cc.j), sc = dfPelCourse(n, s.id, i, e, k), N = dfPelNote(n, s.id, i, e);
       return dfTile(s.id, `<span class="meta">${ref ? `VMA ${fmtN(ref.v, 1)} · ${dfPelTargets(ref.v, e.d)}` : 'pas de VMA'}</span>
-        <button class="btn small df-jok" data-action="dfJokPick" data-sid="${s.id}" data-i="${i}" data-k="${k}">🃏 ${J ? esc(J.l) + ` (${J.p === 'n' ? '1/doublé' : J.p + ' pts'})` : 'Choisir un joker'}</button>
-        <div class="btn-row">${cc.t ? `<button class="btn small" data-action="dfCT" data-sid="${s.id}" data-i="${i}" data-k="${k}">⏱ ${dfTc(cc.t)}</button>` : `<button class="btn green df-fin" data-action="dfFin" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-key="${key}" ${c.run ? '' : 'disabled'}>🏁 Arrivée</button>`}
-          ${J && cc.t ? `<button class="btn small ${cc.ok === true ? 'green' : ''}" data-action="dfJokOk" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-v="1">✓ joker</button><button class="btn small ${cc.ok === false ? 'red' : ''}" data-action="dfJokOk" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-v="0">✗</button>
-            ${J.p === 'n' && cc.ok ? `<span class="stepper"><button class="cbtn" data-action="dfNd" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-d="-1">−</button><b>${cc.nd || 0}</b><button class="cbtn" data-action="dfNd" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-d="1">+</button></span>` : ''}` : ''}</div>
+        <div class="btn-row df-jrow">${J && cc.t ? `<button class="btn small df-jok ${cc.ok === true ? 'green' : cc.ok === false ? 'red' : 'df-jwait'}" data-action="dfJokCyc" data-sid="${s.id}" data-i="${i}" data-k="${k}" title="Touchez pour changer : à valider → atteint → pas atteint">${cc.ok === true ? '✅ Atteint' : cc.ok === false ? '❌ Pas atteint' : '🃏 Joker à valider'} · ${esc(J.l)}</button><button class="btn small df-jedit" data-action="dfJokPick" data-sid="${s.id}" data-i="${i}" data-k="${k}" title="Changer de joker">✎</button>`
+          : `<button class="btn small df-jok" data-action="dfJokPick" data-sid="${s.id}" data-i="${i}" data-k="${k}">🃏 ${J ? esc(J.l) + ` (${J.p === 'n' ? '1 pt/doublé' : J.p + ' pts'})` : 'Choisir un joker'}</button>`}</div>
+        ${J && J.p === 'n' && cc.t && cc.ok ? `<div class="df-nd"><span>Doublés :</span><button class="cbtn" data-action="dfNd" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-d="-1">−</button><b>${cc.nd || 0}</b><button class="cbtn" data-action="dfNd" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-d="1">+</button></div>` : ''}
+        <div class="btn-row">${cc.t ? `<button class="btn small df-fin" data-action="dfCT" data-sid="${s.id}" data-i="${i}" data-k="${k}">⏱ ${dfTc(cc.t)}</button>` : `<button class="btn green df-fin" data-action="dfFin" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-key="${key}" ${c.run ? '' : 'disabled'}>🏁 Arrivée</button>`}</div>
         <span class="meta">${sc ? `${fmtN(sc.pct, 0)} % VMA → ${fmtN(sc.perf, 1)}/5 + joker ${sc.jp} = <b>${fmtN(sc.tot, 1)}</b>` : ''}${N.note != null ? ` · note ${fmtN(N.note, 1)}/10${N.carry ? ' (+' + fmtN(N.carry, 1) + ' en réserve)' : ''}` : ''}</span>${dfAbBtn(n, i, s.id)}`, { cls: x.ab ? 'abd' : '' }); }).join('') || '<p class="muted">Aucun coureur dans cette série.</p>'}</div>`;
   return h;
 }
@@ -469,6 +468,7 @@ Object.assign(ACT, {
     const v = await dfTimeBox(`Temps de ${nameOf(d.sid)}${(dfEx(n, i).nb || 1) > 1 ? ' · course ' + (k + 1) : ''}`, cur); if (v === undefined) return;
     dfSetX(n, d.sid, i, o => { o.c = o.c || []; o.c[k] = { ...(o.c[k] || {}), t: v }; if (v == null) delete o.c[k].t; }); rerender(); },
   dfJokOk: d => { const n = curLesson(); dfSetX(n, d.sid, +d.i, o => { const c = o.c[+d.k]; c.ok = c.ok === (d.v === '1') ? null : d.v === '1'; }); rerender(); },
+  dfJokCyc: d => { const n = curLesson(); dfSetX(n, d.sid, +d.i, o => { const c = o.c[+d.k]; c.ok = c.ok == null ? true : c.ok === true ? false : null; }); const y = scrollY; rerender(); scrollTo(0, y); },   // à valider → atteint → pas atteint
   dfNd: d => { const n = curLesson(); dfSetX(n, d.sid, +d.i, o => { const c = o.c[+d.k]; c.nd = Math.max(0, (c.nd || 0) + +d.d); }); rerender(); },
   dfCell: d => { const n = curLesson(), s = +d.s, k = +d.k; dfSetX(n, d.sid, +d.i, o => { o.r = o.r || []; const row = o.r[s] = o.r[s] || []; const v = row[k]; row[k] = v == null ? 2 : v === 2 ? 1 : v === 1 ? 0 : null; });
     if (dfEx(n, +d.i).pil === 'rep' && ((dfX(n, d.sid, +d.i).r || [])[s] || [])[k] === 2) { UI.dfPk = `s${s}r${k}`; }

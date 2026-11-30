@@ -213,7 +213,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .tile.abd{opacity:.55;background:repeating-linear-gradient(45deg,#fff,#fff 10px,#FFE7E5 10px,#FFE7E5 20px)}
 .tile.paused{background:#EEF1F6}
 .df-ab,.df-minus,.df-plus,.df-pz,.df-fo{position:absolute;border:2px solid var(--line);background:#fff;border-radius:10px;font-weight:900;min-width:40px;min-height:40px}
-.df-ab{right:6px;bottom:6px}.df-ab.on{background:#D0161B;border-color:#D0161B}
+.df-ab{right:6px;bottom:6px;min-width:0;min-height:30px;padding:2px 10px;font-size:13px;font-weight:800;color:var(--grey)}.df-ab.on{background:#D0161B;border-color:#D0161B;color:#fff}
 .df-minus{left:6px;bottom:6px}.df-plus{left:52px;bottom:6px}.df-pz{right:52px;bottom:6px}.df-pz.on{background:#FFD000}
 td .df-ab{position:static}.df-fo{position:static;margin-left:6px}.df-fo.on{background:#FFD000;border-color:#F59E0B}
 .df-plotbar.dim{opacity:.7}.df-plotbar .btn-row{margin-top:8px}
@@ -236,7 +236,11 @@ td .df-ab{position:static}.df-fo{position:static;margin-left:6px}.df-fo.on{backg
 .df-wide .tile .btn{min-height:32px;padding:3px 6px;font-size:13px;border-radius:8px}
 .df-wide .tile .df-fin{flex:1;min-height:34px;font-size:15px}
 .df-wide .tile .df-jok{font-size:12px;min-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.df-wide .tile .df-ab{top:3px;right:3px;bottom:auto;width:24px;height:24px;min-height:0;min-width:0;font-size:12px;padding:0}
+.df-wide .tile .df-ab{top:3px;right:3px;bottom:auto;height:22px;min-height:0;min-width:0;font-size:11px;padding:0 6px;border-radius:7px;border-width:1.5px}
+.df-wide .tile .name{padding-right:70px}.df-th{padding-right:70px!important}
+.df-wide .tile .df-jrow{flex-wrap:nowrap}.df-wide .tile .df-jok{flex:1;min-width:0;text-align:left;justify-content:flex-start}
+.df-jwait{background:#FFF7D6;border-color:#F59E0B}.df-jedit{flex:0 0 auto;min-width:32px}
+.df-nd{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}.df-nd b{min-width:22px;text-align:center;font-size:16px}.df-nd span{white-space:nowrap}.df-nd .cbtn{width:34px!important;height:30px!important;min-width:0!important;min-height:0!important;font-size:18px!important;padding:0!important;border-width:2px!important}
 .df-fin{min-height:58px;font-size:20px}.df-jok{text-align:left}
 .df-score{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
 .df-sc{border:4px solid var(--tc);border-radius:14px;padding:8px 12px;background:#fff;display:flex;flex-direction:column}.df-sc span{font-size:26px;font-weight:900}

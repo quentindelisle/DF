@@ -24,7 +24,7 @@ function dfPropose(n, i, e, mode, nb){
 const dfNbTeams = (n, e) => DF_GRPT(e.t) ? dfNbG(e) : e.t === 'aventuriers' ? Math.max(1, Math.floor(sortedStudents().filter(s => dfPresent(n, s.id) && dfConc(e, s.id)).length / (e.taille || 2))) : e.t === 'pelotons' ? e.ns : e.nbEq;
 function dfTeams(n, i, e){
   if (e.eq && Object.keys(e.eq).length) return dfWho(e) ? Object.fromEntries(Object.entries(e.eq).filter(([sid]) => dfConc(e, sid))) : e.eq;
-  const m = e.t === 'pelotons' ? 'proche' : (e.form === 'libre' ? 'equi' : e.form) || (DF_FRAC(e.t) ? 'proche' : 'equi');
+  const m = e.t === 'pelotons' ? 'equi' : (e.form === 'libre' ? 'equi' : e.form) || (DF_FRAC(e.t) ? 'proche' : 'equi');
   return dfPropose(n, i, e, m === 'alea' ? 'equi' : m, dfNbTeams(n, e));    // repli sans hasard : identique sur toutes les tablettes
 }
 const dfTeamOf = (n, i, e, sid) => dfTeams(n, i, e)[sid];
@@ -189,57 +189,124 @@ function dfChrHTML(key){ const c = dfChr(key);
     <div class="btn-row">${c.run ? `<button class="btn red" data-action="dfChr" data-key="${key}" data-a="stop">⏹ Arrêter</button>` : `<button class="btn green" data-action="dfChr" data-key="${key}" data-a="go">🗣️ Départ</button>`}</div></div>`; }
 
 /* =====================================================================
-   COURSE EN PELOTONS
+   COURSE EN PELOTONS · format « course poursuite » (2.9)
+   Séries mélangées (VMA différentes). Départs décalés comme All finishers : chacun part de façon à arriver
+   en même temps que les autres s'il court à e.pct % de sa VMA (les moins rapides partent les premiers).
+   Note d'une course /10 = vitesse /5 (130 % de VMA et plus = 5, −0,5 par tranche de 5 %) + points du contrat réussi
+   (plafond 10, le surplus passe à la course suivante). Note du cycle /10 = somme des notes ÷ nombre de courses à réaliser.
+   Un contrat ne peut être pris qu'une seule fois sur le cycle.
    ===================================================================== */
-const DF_JOK_DEF = [
-  { id:'nd', l:'Je ne me ferai doubler par personne', p:7, on:true },
-  { id:'d3', l:'Je vais doubler 3 personnes', p:5, on:true },
-  { id:'lv1', l:'Je tiens le 1er tour sans être rattrapé par le lièvre', p:3, on:true },
-  { id:'lievre', l:'Je suis le lièvre : 1 point par coureur doublé', p:'n', on:true },
-  { id:'top3', l:'Je termine dans les 3 premiers', p:5, on:true },
-  { id:'neg', l:'Mon 2e tour est plus rapide que le 1er', p:4, on:false },
-  { id:'mieux', l:'Je bats mon temps de la course précédente', p:4, on:false },
-  { id:'lache', l:'Je reste au contact du groupe de tête jusqu\'à la cloche', p:3, on:false },
+const DF_CTR_DEF = [
+  { id:'bilan', l:'⚖️ Bilan positif : je double plus de coureurs que je ne me fais doubler', p:5, v:'auto', on:true },
+  { id:'remont', l:'🔥 La remontada : je double 3 coureurs dans le dernier tour', p:6, v:'obs', on:true },
+  { id:'podium', l:'🥇 Podium : je finis dans les 3 premiers de ma série', p:5, v:'auto', on:true },
+  { id:'pile', l:'⏱️ Pile-poil : je fais mon temps visé à ± 2 s (± 4 s : 2 pts)', p:5, v:'auto', on:true },
+  { id:'prog', l:'📈 Je progresse : je vais plus vite qu\'à ma course précédente', p:4, v:'auto', on:true },
+  { id:'finish', l:'🚀 Finish fort : mon 2e tour est plus rapide que le 1er', p:4, v:'obs', on:true },
+  { id:'loco', l:'🐇 La locomotive : j\'emmène un camarade jusqu\'à son temps visé', p:3, v:'obs', on:true },
 ];
-const dfJokAll = () => (S.params && S.params.jok) || DF_JOK_DEF;
+/* contrats d'avant la 2.9 : gardés pour relire les courses déjà saisies */
+const DF_JOK_OLD = [
+  { id:'nd', l:'Je ne me ferai doubler par personne', p:7 }, { id:'d3', l:'Je vais doubler 3 personnes', p:5 },
+  { id:'lv1', l:'Je tiens le 1er tour sans être rattrapé par le lièvre', p:3 }, { id:'lievre', l:'Je suis le lièvre : 1 point par coureur doublé', p:'n' },
+  { id:'top3', l:'Je termine dans les 3 premiers', p:5 }, { id:'neg', l:'Mon 2e tour est plus rapide que le 1er', p:4 },
+  { id:'mieux', l:'Je bats mon temps de la course précédente', p:4 }, { id:'lache', l:'Je reste au contact du groupe de tête jusqu\'à la cloche', p:3 },
+];
+const dfJokAll = () => (S.params && S.params.ctr) || DF_CTR_DEF;
 const dfJoks = () => dfJokAll().filter(j => j.on !== false);
-const dfJok = id => dfJokAll().find(j => j.id === id) || null;
-const dfPelPerf = pct => pct == null ? null : pct >= 135 ? 5 : Math.max(0, 5 - 0.5 * Math.ceil((135 - pct) / 5 - 1e-9));
+const dfJok = id => !id ? null : dfJokAll().find(j => j.id === id) || DF_CTR_DEF.find(j => j.id === id) || DF_JOK_OLD.find(j => j.id === id) || null;
+const dfJokPts = J => J.p === 'n' ? '1 pt par coureur doublé' : J.p + ' pts';
+const dfJokShort = J => J.l.split(' : ')[0];
+const dfJokHow = J => J.v === 'auto' ? '🤖 validé par l\'appli' : '👀 validé par l\'observateur';
+const DF_PEL_TOP = 130;
+const dfPelPerf = pct => pct == null ? null : pct >= DF_PEL_TOP ? 5 : Math.max(0, 5 - 0.5 * Math.ceil((DF_PEL_TOP - pct) / 5 - 1e-9));
+const dfPelC = (n, sid, i, k) => { const x = dfX(n, sid, i); return (x && x.c && x.c[k]) || null; };
+/* toutes les courses en pelotons du cycle, dans l'ordre */
+function dfPelList(){ const out = []; dfAllEx().filter(x => x.e.t === 'pelotons').forEach(x => { for (let k = 0; k < (x.e.nb || 1); k++) out.push({ l: x.l, i: x.i, e: x.e, k, key: `${x.l}-${x.i}-${k}` }); }); return out; }
+const dfPelX = () => Math.max(1, (S.params && S.params.pelX) || dfPelList().length || 1);
+const dfPelPct = (l, sid, i, e, k) => { const c = dfPelC(l, sid, i, k), ref = dfVmaRef(l, sid, i); return c && c.t && ref ? dfPctOf(e.d, c.t, ref.v) : null; };
+/* course précédente (courue) de l'élève : la dernière avant celle-ci sur le cycle */
+function dfPelPrev(n, sid, i, k){ const L = dfPelList(), p = L.findIndex(q => q.l === n && q.i === i && q.k === k);
+  for (let z = p - 1; z >= 0; z--) { const q = L[z], pct = dfPelPct(q.l, sid, q.i, q.e, q.k); if (pct != null) return { ...q, pct }; } return null; }
+/* contrats déjà pris par l'élève ailleurs sur le cycle : id → « L2 · C1 » */
+function dfCtrUsed(sid, n, i, k){ const U = {}; dfPelList().forEach(q => { if (q.l === n && q.i === i && q.k === k) return; const c = dfPelC(q.l, sid, q.i, q.k); if (c && c.j) U[c.j] = `leçon ${q.l} · course ${q.k + 1}`; }); return U; }
+/* départs de la série : décalés pour une arrivée commune à e.pct % de VMA */
+const dfPelSerie = (n, i, e, ser) => { const T = dfTeams(n, i, e); return sortedStudents().filter(s => T[s.id] === ser && dfPresent(n, s.id)); };
+function dfPelGroup(n, i, e, k, ser){ const P = dfAfPlan(n, i, e, dfPelSerie(n, i, e, ser));
+  return P.R.map(r => { const c = dfPelC(n, r.sid, i, k) || {}, off = c.af ?? r.off; return { sid: r.sid, off, t: c.t, at: c.t ? off + c.t : null }; }).filter(g => g.at != null); }
+/* validation automatique des contrats */
+function dfCtrAuto(n, sid, i, e, k, J){
+  const c = dfPelC(n, sid, i, k); if (!c || !c.t) return null;
+  if (J.id === 'pile') { const tv = c.tv || (dfAfPlan(n, i, e, [{ id: sid }]).R[0] || {}).tv; if (!tv) return null; const d = Math.abs(c.t - tv), why = `${dfSgn(c.t - tv)} s / temps visé`;
+    return d <= 2 ? { ok: true, pts: J.p, why } : d <= 4 ? { ok: true, pts: Math.min(2, J.p), why, part: true } : { ok: false, pts: 0, why }; }
+  if (J.id === 'prog') { const pv = dfPelPrev(n, sid, i, k), cur = dfPelPct(n, sid, i, e, k); if (!pv || cur == null) return null;
+    return { ok: cur > pv.pct, pts: cur > pv.pct ? J.p : 0, why: `${fmtN(pv.pct, 0)} % → ${fmtN(cur, 0)} % VMA` }; }
+  if (J.id === 'podium' || J.id === 'bilan') { const G = dfPelGroup(n, i, e, k, dfTeamOf(n, i, e, sid)), me = G.find(g => g.sid === sid); if (!me) return null;
+    if (J.id === 'podium') { const r = 1 + G.filter(g => g.at < me.at - 0.005).length; return { ok: r <= 3, pts: r <= 3 ? J.p : 0, why: `${r}${r === 1 ? 'er' : 'e'} de la série` }; }
+    const dbl = G.filter(g => g.off < me.off - 0.01 && g.at > me.at + 0.005).length, sub = G.filter(g => g.off > me.off + 0.01 && g.at < me.at - 0.005).length;
+    return { ok: dbl > sub, pts: dbl > sub ? J.p : 0, why: `doublés ${dbl} · doublé par ${sub}` }; }
+  return null;
+}
+/* résultat du contrat : correction de l'enseignant (c.ok) > validation automatique > à valider */
+function dfCtrRes(n, sid, i, e, k){
+  const c = dfPelC(n, sid, i, k), J = c && dfJok(c.j); if (!J) return null;
+  const A = J.v === 'auto' ? dfCtrAuto(n, sid, i, e, k, J) : null, full = J.p === 'n' ? (+c.nd || 0) : +J.p;
+  if (c.ok === true) return { J, ok: true, pts: full, man: true, A };
+  if (c.ok === false) return { J, ok: false, pts: 0, man: true, A };
+  if (A) return { J, ...A, auto: true };
+  return { J, ok: null, pts: 0 };
+}
 function dfPelCourse(n, sid, i, e, k){
-  const x = dfX(n, sid, i), c = x && x.c && x.c[k]; if (!c || !c.t) return null; const ref = dfVmaRef(n, sid, i);
-  const pct = ref ? dfPctOf(e.d, c.t, ref.v) : null, perf = dfPelPerf(pct), J = dfJok(c.j);
-  const jp = J && c.ok ? (J.p === 'n' ? (+c.nd || 0) : +J.p) : 0;
-  return { pct, perf, jp, tot: perf == null ? null : perf + jp };
+  const c = dfPelC(n, sid, i, k); if (!c || !c.t) return null; const pct = dfPelPct(n, sid, i, e, k), perf = dfPelPerf(pct), R = dfCtrRes(n, sid, i, e, k), jp = R ? R.pts : 0;
+  return { pct, perf, jp, R, tot: perf == null ? null : perf + jp };
 }
-function dfPelNote(n, sid, i, e){
-  let carry = 0; const out = [];
-  for (let k = 0; k < e.nb; k++) { const c = dfPelCourse(n, sid, i, e, k); if (!c || c.tot == null) { out.push(null); continue; } const s = c.tot + carry; out.push(Math.min(10, s)); carry = Math.max(0, s - 10); }
-  const ok = out.filter(v => v != null); return { courses: out, carry, note: ok.length ? r10(ok.reduce((a, b) => a + b, 0) / e.nb, 2) : null };
+/* note du cycle /10 : chaque course plafonnée à 10 (surplus reporté), somme ÷ nombre de courses à réaliser */
+function dfPelCyc(sid){
+  let carry = 0, sum = 0, done = 0; const N = {};
+  dfPelList().forEach(q => { const c = dfPelCourse(q.l, sid, q.i, q.e, q.k); if (!c || c.tot == null) return; const s = c.tot + carry; N[q.key] = Math.min(10, s); carry = Math.max(0, s - 10); sum += N[q.key]; done++; });
+  const X = dfPelX(); return { N, carry, sum, done, X, note: done ? r10(Math.min(10, sum / X), 2) : null };
 }
-function dfPelTargets(vma, d){ return [[135, '5/5'], [125, '4/5'], [115, '3/5'], [100, '1,5/5']].map(([p, l]) => `${l} ${dfT(dfTime(d, vma, p))}`).join(' · '); }
+function dfPelNote(n, sid, i, e){ const C = dfPelCyc(sid); return { courses: Array.from({ length: e.nb || 1 }, (_, k) => C.N[`${n}-${i}-${k}`] ?? null), carry: C.carry, note: C.note, done: C.done, X: C.X }; }
+function dfPelTargets(vma, d){ return [[130, '5/5'], [120, '4/5'], [110, '3/5'], [100, '2/5']].map(([p, l]) => `${l} ${dfT(dfTime(d, vma, p))}`).join(' · '); }
+function dfCtrBtn(n, i, e, k, sid, cc){
+  const R = dfCtrRes(n, sid, i, e, k), J = R && R.J, a = `data-sid="${sid}" data-i="${i}" data-k="${k}"`;
+  if (!J) return `<button class="btn small df-jok" data-action="dfJokPick" ${a}>🤝 Choisir un contrat</button>`;
+  if (!cc.t) return `<button class="btn small df-jok" data-action="dfJokPick" ${a} title="${esc(J.l)}">${esc(dfJokShort(J))} · ${dfJokPts(J)}</button>`;
+  const st = R.ok === true ? (R.part ? `🟡 ${R.pts} pts` : '✅') : R.ok === false ? '❌' : (J.v === 'auto' ? '⏳' : '🤝 À valider');
+  return `<button class="btn small df-jok ${R.ok === true ? 'green' : R.ok === false ? 'red' : 'df-jwait'}" data-action="dfJokCyc" ${a} title="${esc(J.l)}${R.why ? ' · ' + esc(R.why) : ''} · ${J.v === 'auto' ? 'validé par l\'appli ; touchez pour corriger : atteint → pas atteint → automatique' : 'touchez pour changer : à valider → atteint → pas atteint'}">${st} ${esc(dfJokShort(J))}${R.auto ? ' 🤖' : R.man && J.v === 'auto' ? ' ✋' : ''}</button><button class="btn small df-jedit" data-action="dfJokPick" ${a} title="Changer de contrat">✎</button>`;
+}
 function dfPelotonsView(n, i, e){
-  const teams = dfTeams(n, i, e), ns = e.ns, ser = UI.dfSer != null && UI.dfSer < ns ? UI.dfSer : 0, k = UI.dfK != null && UI.dfK < e.nb ? UI.dfK : 0, key = `p${n}-${i}-${ser}-${k}`, c = dfChr(key);
-  const list = sortedStudents().filter(s => teams[s.id] === ser && dfPresent(n, s.id));
-  let h = `<div class="filters"><b>Série :</b>${Array.from({ length: ns }, (_, s) => `<button class="chip ${s === ser ? 'on' : ''}" data-action="dfSer" data-s="${s}"><span class="dot" style="background:${dfTeamCol(s).c}"></span>${esc(dfTeamCol(s).n)}</button>`).join('')}</div>
+  const ns = e.ns || 1, ser = UI.dfSer != null && UI.dfSer < ns ? UI.dfSer : 0, k = UI.dfK != null && UI.dfK < e.nb ? UI.dfK : 0, key = `p${n}-${i}-${ser}-${k}`, c = dfChr(key);
+  const list = dfPelSerie(n, i, e, ser), P = dfAfPlan(n, i, e, list), el = dfChrNow(c), pct = e.pct || 110;
+  c.af = P.R.filter(r => !((dfX(n, r.sid, i) || {}).ab)).map(r => ({ sid: r.sid, off: r.off, nm: nameOf(r.sid) }));
+  const G = dfPelGroup(n, i, e, k, ser).sort((a, b) => a.at - b.at), noV = P.R.filter(r => r.tv == null);
+  return `<div class="filters"><b>Série :</b>${Array.from({ length: ns }, (_, s) => `<button class="chip ${s === ser ? 'on' : ''}" data-action="dfSer" data-s="${s}"><span class="dot" style="background:${dfTeamCol(s).c}"></span>${esc(dfTeamCol(s).n)}</button>`).join('')}</div>
     <div class="filters"><b>Course :</b>${Array.from({ length: e.nb }, (_, q) => `<button class="chip ${q === k ? 'on' : ''}" data-action="dfK" data-k="${q}">${q + 1}</button>`).join('')}</div>
-    ${dfChrHTML(key)}<div class="tiles df-wide">${list.map(s => { const x = dfX(n, s.id, i) || {}, cc = (x.c || [])[k] || {}, ref = dfVmaRef(n, s.id, i), J = dfJok(cc.j), sc = dfPelCourse(n, s.id, i, e, k), N = dfPelNote(n, s.id, i, e);
-      return dfTile(s.id, `<span class="meta">${ref ? `VMA ${fmtN(ref.v, 1)} · ${dfPelTargets(ref.v, e.d)}` : 'pas de VMA'}</span>
-        <div class="btn-row df-jrow">${J && cc.t ? `<button class="btn small df-jok ${cc.ok === true ? 'green' : cc.ok === false ? 'red' : 'df-jwait'}" data-action="dfJokCyc" data-sid="${s.id}" data-i="${i}" data-k="${k}" title="Touchez pour changer : à valider → atteint → pas atteint">${cc.ok === true ? '✅ Atteint' : cc.ok === false ? '❌ Pas atteint' : '🃏 Joker à valider'} · ${esc(J.l)}</button><button class="btn small df-jedit" data-action="dfJokPick" data-sid="${s.id}" data-i="${i}" data-k="${k}" title="Changer de joker">✎</button>`
-          : `<button class="btn small df-jok" data-action="dfJokPick" data-sid="${s.id}" data-i="${i}" data-k="${k}">🃏 ${J ? esc(J.l) + ` (${J.p === 'n' ? '1 pt/doublé' : J.p + ' pts'})` : 'Choisir un joker'}</button>`}</div>
-        ${J && J.p === 'n' && cc.t && cc.ok ? `<div class="df-nd"><span>Doublés :</span><button class="cbtn" data-action="dfNd" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-d="-1">−</button><b>${cc.nd || 0}</b><button class="cbtn" data-action="dfNd" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-d="1">+</button></div>` : ''}
-        <div class="btn-row">${cc.t ? `<button class="btn small df-fin" data-action="dfCT" data-sid="${s.id}" data-i="${i}" data-k="${k}">⏱ ${dfTc(cc.t)}</button>` : `<button class="btn green df-fin" data-action="dfFin" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-key="${key}" ${c.run ? '' : 'disabled'}>🏁 Arrivée</button>`}</div>
-        <span class="meta">${sc ? `${fmtN(sc.pct, 0)} % VMA → ${fmtN(sc.perf, 1)}/5 + joker ${sc.jp} = <b>${fmtN(sc.tot, 1)}</b>` : ''}${N.note != null ? ` · note ${fmtN(N.note, 1)}/10${N.carry ? ' (+' + fmtN(N.carry, 1) + ' en réserve)' : ''}` : ''}</span>${dfAbBtn(n, i, s.id)}`, { cls: x.ab ? 'abd' : '' }); }).join('') || '<p class="muted">Aucun coureur dans cette série.</p>'}</div>`;
-  return h;
+    <div class="card df-af"><div class="btn-row spread"><h3 style="margin:0 0 6px">🐇 Course poursuite · ${fmtN(e.d, 0)} m · départs calculés à ${pct} % de VMA</h3>${dfVoiceBtn()}</div>
+      <p class="muted" style="margin:0">Les moins rapides partent les premiers : si chacun court à ${pct} % de sa VMA, tout le monde arrive ensemble. Pour gagner des places, il faut courir plus vite que prévu. Choisissez les contrats avant le départ ; la tablette annonce « Léa et Tom, dans 10 secondes » puis siffle chaque départ. Touchez 🏁 à l'arrivée.</p>
+      ${noV.length ? `<p class="warn-card card" style="margin:8px 0 0">⚠️ Sans VMA (départ au top, sans temps visé) : ${noV.map(r => esc(nameOf(r.sid))).join(', ')}</p>` : ''}</div>
+    ${dfChrHTML(key)}<div class="df-afnext" data-afnext="${key}">${dfAfNextTxt(c, el)}</div>
+    <div class="btn-row"><button class="btn small" data-action="dfAfSay" data-key="${key}">📣 Annoncer l'ordre des départs</button></div>
+    <div class="tiles df-wide">${P.R.map(r => { const s = r.sid, x = dfX(n, s, i) || {}, cc = (x.c || [])[k] || {}, ref = dfVmaRef(n, s, i), sc = dfPelCourse(n, s, i, e, k), N = dfPelNote(n, s, i, e);
+      return dfTile(s, `<span class="meta">${r.tv ? `<b>${r.off ? 'part +' + dfT(r.off) : 'part au top'}</b> · visé ${dfT(r.tv)}` : 'pas de VMA · au top'}${!cc.t ? ` · <span data-afw="${key}" data-off="${r.off}">${dfAfWait(c, el, r.off)}</span>` : ''}</span>
+        <div class="btn-row df-jrow">${dfCtrBtn(n, i, e, k, s, cc)}</div>
+        ${sc && sc.R && sc.R.J.p === 'n' && sc.R.ok ? `<div class="df-nd"><span>Doublés :</span><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="-1">−</button><b>${cc.nd || 0}</b><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="1">+</button></div>` : ''}
+        <div class="btn-row">${cc.t ? '' : `<button class="btn green df-fin" data-action="dfAfFin" data-sid="${s}" data-i="${i}" data-k="${k}" data-key="${key}" data-off="${r.off}" data-tv="${r.tv || ''}" ${c.run ? '' : 'disabled'}>🏁 Arrivée</button>`}
+          <button class="btn small" data-action="dfCTms" data-sid="${s}" data-i="${i}" data-k="${k}">✎ ${cc.t ? 'Corriger' : 'Temps'}</button></div>
+        <span class="meta">${sc && sc.R && sc.R.why ? `${esc(dfJokShort(sc.R.J))} : ${esc(sc.R.why)}<br>` : ''}${sc ? `${sc.pct == null ? '—' : fmtN(sc.pct, 0)} % VMA → ${sc.perf == null ? '—' : fmtN(sc.perf, 1)}/5 + contrat ${fmtN(sc.jp, 0)} = <b>${sc.tot == null ? '—' : fmtN(sc.tot, 1)}</b>` : ref ? dfPelTargets(ref.v, e.d) : ''}${N.note != null ? ` · cycle ${fmtN(N.note, 1)}/10 (${N.done}/${N.X} courses)` : ''}</span>${dfAbBtn(n, i, s)}`, { cls: x.ab ? 'abd' : '', right: cc.t ? `<b class="df-tm">${dfTs(cc.t)}</b>` : '' }); }).join('') || '<p class="muted">Aucun coureur dans cette série.</p>'}</div>
+    ${G.length ? `<div class="card"><h3 style="margin:0 0 6px">🏁 Ordre d'arrivée</h3><ol class="df-afarr">${G.map(g => { const r = P.R.find(q => q.sid === g.sid) || {}; return `<li>${band(g.sid)}<b>${esc(nameOf(g.sid))}</b> · ${dfMSs(g.t)}${r.tv ? ` · <b style="color:${dfAfCol(dfAfEcart(g.t, r.tv))}">${dfSgn(g.t - r.tv)} s</b>` : ''}</li>`; }).join('')}</ol></div>` : ''}`;
 }
 DF_VIEWS.pelotons = { view: dfPelotonsView };
 DF_LINE.pelotons = (n, sid, i, e) => { const N = dfPelNote(n, sid, i, e); if (N.note == null) return '';
-  return `<div class="muted">Courses : ${N.courses.map(v => v == null ? '—' : fmtN(v, 1)).join(' · ')} · note <b>${fmtN(N.note, 1)}/10</b></div>`; };
+  return `<div class="muted">Courses : ${N.courses.map(v => v == null ? '—' : fmtN(v, 1)).join(' · ')} · note du cycle <b>${fmtN(N.note, 1)}/10</b> (${N.done}/${N.X})</div>`; };
 function dfJokPick(d){
-  const n = curLesson(), i = +d.i, k = +d.k, cur = (((dfX(n, d.sid, i) || {}).c || [])[k] || {}).j;
-  const m = modal(`<h2>🃏 Joker de ${esc(nameOf(d.sid))} · course ${k + 1}</h2><div class="res-list">${dfJoks().map(j => `<button class="btn ${j.id === cur ? 'primary' : ''}" data-j="${j.id}">${esc(j.l)} · ${j.p === 'n' ? '1 pt par coureur doublé' : j.p + ' pts'}</button>`).join('')}
-    <button class="btn ghost" data-j="">Pas de joker</button></div><div class="btn-row spread" style="margin-top:10px"><span></span><button class="btn ghost" data-x>Annuler</button></div>`);
+  const n = curLesson(), i = +d.i, k = +d.k, e = dfEx(n, i), cur = (dfPelC(n, d.sid, i, k) || {}).j, U = dfCtrUsed(d.sid, n, i, k), pv = dfPelPrev(n, d.sid, i, k);
+  const why = j => U[j.id] ? `déjà pris (${U[j.id]})` : j.id === 'prog' && !pv ? 'pas encore de course précédente' : '';
+  const m = modal(`<h2>🤝 Contrat de ${esc(nameOf(d.sid))} · course ${k + 1}</h2><p class="muted">Un contrat ne peut être pris qu'une fois sur le cycle.</p><div class="res-list">${dfJoks().map(j => { const w = why(j);
+      return `<button class="btn ${j.id === cur ? 'primary' : ''}" data-j="${j.id}" ${w ? 'disabled' : ''}>${esc(j.l)} · ${dfJokPts(j)}<br><small>${w ? '🔒 ' + esc(w) : dfJokHow(j)}</small></button>`; }).join('')}
+    <button class="btn ghost" data-j="">Pas de contrat</button></div><div class="btn-row spread" style="margin-top:10px"><span></span><button class="btn ghost" data-x>Annuler</button></div>`);
   m.querySelector('[data-x]').onclick = closeModal;
-  m.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { dfSetX(n, d.sid, i, o => { o.c = o.c || []; o.c[k] = { ...(o.c[k] || {}), j: b.dataset.j || null, ok: null }; }); closeModal(); rerender(); });
+  m.querySelectorAll('[data-j]:not([disabled])').forEach(b => b.onclick = () => { dfSetX(n, d.sid, i, o => { o.c = o.c || []; o.c[k] = { ...(o.c[k] || {}), j: b.dataset.j || null, ok: null }; }); closeModal(); rerender(); });
 }
 
 /* =====================================================================
@@ -367,7 +434,7 @@ function dfChronoView(n, i, e){
    Le plus lent part au top ; chaque autre part avec (temps visé le plus long − son temps visé) de retard.
    Si chacun tient son temps visé, tout le monde franchit la ligne en même temps.
    ===================================================================== */
-const dfAfPct = (n, sid, e) => (e.pct || 90) - (dfForme(n, sid) ? 10 : 0);
+const dfAfPct = (n, sid, e) => (e.pct || (e.t === 'pelotons' ? 110 : 90)) - (dfForme(n, sid) ? 10 : 0);
 function dfAfPlan(n, i, e, list){
   const R = list.map(s => { const ref = dfVmaRef(n, s.id, i), tv = ref ? dfTime(e.d, ref.v, dfAfPct(n, s.id, e)) : null; return { sid: s.id, tv: tv == null ? null : Math.round(tv) }; });
   const mx = Math.max(0, ...R.map(r => r.tv || 0));

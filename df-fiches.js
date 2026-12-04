@@ -43,13 +43,13 @@ const DF_FICHES = {
     secu:['En pause, tu sors de la piste.', 'La tablette est posée hors du couloir de course.'],
     prep:['Fixe-toi un objectif de tours pour toi.', 'Calcule : combien de mètres fait ton équipe si elle court 40 tours de ' + dfLap() + ' m ?'] }),
   pelotons: e => ({
-    but:'Courir des ' + (dfFx(e).d || 500) + ' m en groupe de niveau proche (même VMA) et marquer des points de performance et de joker.',
-    savoir:['Ta note de course sur 10 = points de vitesse (selon ton % de VMA : 135 % et plus = 5/5) + points du joker réussi.', 'Le joker est un défi que tu choisis avant de courir (par exemple : finir dans les 3 premiers, doubler des coureurs…).'],
-    deroul:['Les séries sont faites selon la VMA.', 'Avant chaque course, choisis ton joker sur la tablette de ta série.', 'Départ de toute la série au signal.', 'Ton observateur arrête ton temps à l\'arrivée et valide (ou non) ton joker.', 'Au-delà de 10 points, le surplus est gardé pour la course suivante.'],
-    roles:['Coureur : choisir un joker réaliste et tenir sa place dans le groupe.', 'Observateur : arrivée et joker de son coureur.', 'Starter : donner le départ.'],
-    reussite:['Mon joker est réussi.', 'Je reste dans le groupe sans m\'épuiser trop tôt.'],
-    secu:['Départ en ligne, sans bousculade.', 'On double par l\'extérieur.'],
-    prep:['Regarde la liste des jokers et choisis celui qui te correspond.', 'Calcule le temps à viser sur ' + (dfFx(e).d || 500) + ' m à 100 % de ta VMA (aide : temps (s) = distance ÷ (VMA ÷ 3,6)).'] }),
+    but:'Course poursuite sur ' + (dfFx(e).d || 500) + ' m : tu pars avec un retard calculé selon ta VMA, et tu marques des points de vitesse et de contrat.',
+    savoir:['Les séries mélangent les VMA. Les moins rapides partent les premiers : si chacun court à ' + (dfFx(e).pct || 110) + ' % de sa VMA, tout le monde arrive ensemble. Pour gagner des places, il faut courir plus vite que prévu.', 'Ta note de course sur 10 = points de vitesse (selon ton % de VMA : 130 % et plus = 5/5, ½ point de moins par tranche de 5 %) + points de ton contrat s\'il est réussi.', 'Tu choisis un contrat avant de courir. Tu ne peux pas reprendre un contrat déjà pris dans le cycle : il faut en essayer plusieurs.'],
+    deroul:['Avant le départ, choisis ton contrat sur la tablette de ta série.', 'Écoute la tablette : « Léa et Tom, dans 10 secondes », puis coup de sifflet : c\'est ton départ.', 'À l\'arrivée, ton observateur touche 🏁 : ton temps est calculé depuis ton propre départ.', 'L\'appli valide seule les contrats 🤖 (bilan, podium, pile-poil, je progresse) ; ton observateur valide les contrats 👀.', 'Au-delà de 10 points, le surplus est gardé pour la course suivante.'],
+    roles:['Coureur : partir au sifflet, tenir son allure, puis attaquer pour gagner des places.', 'Observateur : arrivée de son coureur et validation des contrats 👀 (remontada, finish fort, locomotive).', 'Starter : la tablette annonce les départs et siffle.'],
+    reussite:['Je gagne des places : je cours plus vite que mon allure prévue.', 'Mon contrat est réussi.', 'Je ne pars pas trop vite : je garde de la force pour le dernier tour.'],
+    secu:['Je pars seulement à mon coup de sifflet.', 'On double par l\'extérieur, sans bousculer.'],
+    prep:['Regarde la liste des contrats et choisis celui que tu n\'as pas encore pris.', 'Calcule ton temps visé sur ' + (dfFx(e).d || 500) + ' m à ' + (dfFx(e).pct || 110) + ' % de ta VMA (aide : temps (s) = distance ÷ (VMA × ' + (dfFx(e).pct || 110) + ' ÷ 100 ÷ 3,6)).'] }),
   fc: e => ({
     but:'Développer ta VMA avec des efforts courts et rapides (autour de ta VMA), séparés par des récupérations.',
     savoir:['Séance : ' + (e ? dfFracSummary(e) : 'efforts courts et récupérations') + '.', 'La tablette calcule ta cible à partir de ta VMA : un temps pour une distance, ou une distance pour un temps.', 'Si tu es en petite forme, tu le dis au début : ta cible baisse de 10 %.'],
@@ -139,7 +139,59 @@ function dfFracSchema(n, i, e){
         ${stepCols ? stepCols.map(v => `<td><b>${tps ? fmtN(r5(dfDist(v, r.v, e.pct)), 0) + ' m' : dfT(dfTime(v, r.v, e.pct))}</b></td>`).join('') : `<td><b>${tps ? fmtN(r.d, 0) + ' m' + where(r.d) : dfT(r.t)}</b></td>`}${ex ? '' : `<td><small>${r.ids.map(id => esc(nameOf(id))).join(', ')}</small></td>`}</tr>`).join('')}</tbody></table></div>
     <p class="muted">${ex ? 'Exemples (les VMA de la classe ne sont pas encore connues).' : `Calculé avec ta VMA de référence, à ${e.pct} % de VMA.`} Distances arrondies à 5 m.</p></div>`;
 }
+/* =====================================================================
+   FICHE COMPLÈTE · COURSE EN PELOTONS (course poursuite) avec les VMA de la classe
+   ===================================================================== */
+const DF_CTR_TIP = {
+  bilan: 'Pars à ton allure, puis accélère dans la 2e moitié : chaque coureur doublé compte +1, chaque coureur qui te double compte −1. Il faut finir avec un total positif.',
+  remont: 'Garde des forces : c\'est dans le dernier tour que tu dois doubler au moins 3 coureurs. Ton observateur compte.',
+  podium: 'Tu dois franchir la ligne dans les 3 premiers de ta série. Comme les départs sont décalés, tout le monde a sa chance.',
+  pile: 'Ton temps visé est dans le tableau. Arrive à ± 2 s : 5 pts ; à ± 4 s : 2 pts. Une course de régularité, pas de vitesse.',
+  prog: 'Ta vitesse (% de VMA) doit être meilleure qu\'à ta course précédente. Impossible à la toute première course.',
+  finish: 'Ton 2e tour doit être plus rapide que le 1er : pars prudemment, finis fort. Ton observateur prend les deux temps.',
+  loco: 'Avant le départ, tu dis à ton observateur quel camarade tu vas emmener. Tu le rejoins, tu cours devant lui et tu l\'aides à tenir son allure. Si ce camarade arrive dans son temps visé (ou mieux), tu gagnes les points.',
+};
+function dfPelFiche(n, i){
+  const e = n != null && i != null ? dfEx(n, i) : null, E = e || dfxDefault('pelotons'), L = n || curLesson(), I = e ? i : 0, d = E.d || 500, pct = E.pct || 110;
+  const vOf = sid => { const r = dfVmaRef(L, sid, I); return r ? r.v : null; };
+  /* meilleur temps déjà réalisé sur la distance, dans toutes les courses chronométrées enregistrées (évaluation, course chronométrée, pelotons) */
+  const best = sid => { let B = null; dfAllEx(L).forEach(x => { if (x.e.d !== d || !['eval', 'chrono', 'pelotons'].includes(x.e.t)) return;
+    ((dfX(x.l, sid, x.i) || {}).c || []).forEach(c => { if (c && c.t > 0 && (!B || c.t < B.t)) B = { t: c.t, l: x.l }; }); }); return B; };
+  const rows = sortedStudents().map(st => { const v = vOf(st.id), b = best(st.id); return { st, v, tv: v ? dfTime(d, v, pct) : null, b }; });
+  const S5 = `<table class="tbl df-pft"><thead><tr><th>Élève</th><th>VMA retenue</th><th>Ma cible sur ${fmtN(d, 0)} m<br><small>${pct} % de VMA</small></th><th>Mon meilleur ${fmtN(d, 0)} m<br><small>jusqu'à aujourd'hui</small></th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td class="nm"><b>${esc(nameOf(r.st.id))}</b></td><td>${r.v ? fmtN(r.v, 1) + ' km/h' : '—'}</td><td><b>${r.tv ? dfT(r.tv) : '—'}</b></td>
+      <td>${r.b ? `<b>${dfTs(r.b.t)}</b> <small>(leçon ${r.b.l}${r.v ? ` · ${fmtN(dfPctOf(d, r.b.t, r.v), 0)} % VMA` : ''})</small>` : '—'}</td></tr>`).join('')}</tbody></table>`;
+  const ex = 12;
+  const m = modal(`<div class="df-pf"><h2>🐇 La course en pelotons · course poursuite</h2>
+    <p class="muted">${esc(className())} · ${e ? `leçon ${n} · ` : ''}${e ? `${e.nb} course${e.nb > 1 ? 's' : ''} de ` : ''}${fmtN(d, 0)} m · départs calculés à ${pct} % de VMA</p>
+    <h3>🎯 Le principe</h3>
+    <p>Les séries mélangent les VMA. <b>Les moins rapides partent les premiers</b>, avec une avance calculée : si chacun court à <b>${pct} % de sa VMA</b>, tout le monde franchit la ligne <b>en même temps</b>. Pour gagner des places, il faut donc <b>courir plus vite que prévu</b> : c'est une vraie course, où chacun a sa chance.</p>
+    <h3>▶️ Le déroulement</h3><ol>
+      <li>Le professeur forme les séries avant chaque course. Je choisis <b>mon contrat</b> sur la tablette (un contrat différent à chaque course).</li>
+      <li>J'écoute la tablette : « Léa et Tom, <b>dans 10 secondes</b> », puis <b>coup de sifflet</b> : c'est mon départ. Je ne pars jamais avant mon sifflet.</li>
+      <li>Je cours ${fmtN(d, 0)} m. Je double par l'extérieur, sans bousculer.</li>
+      <li>À l'arrivée, mon observateur touche 🏁 : mon temps est calculé depuis <b>mon</b> départ.</li></ol>
+    <h3>🧮 Ma note de course /10</h3>
+    <p><b>Ma vitesse /5</b> (le % de ma VMA tenu sur ${fmtN(d, 0)} m) <b>+ les points de mon contrat</b> s'il est réussi.</p>
+    <table class="tbl"><thead><tr><th>% de ma VMA</th>${[['130 % et +', 5], ['125 à 130', 4.5], ['120 à 125', 4], ['115 à 120', 3.5], ['110 à 115', 3], ['105 à 110', 2.5], ['100 à 105', 2]].map(([l]) => `<th>${l}</th>`).join('')}</tr></thead>
+      <tbody><tr><td>Points vitesse</td>${[5, 4.5, 4, 3.5, 3, 2.5, 2].map(v => `<td><b>${fmtN(v, 1)}</b></td>`).join('')}</tr>
+      <tr><td><small>Ex. VMA ${ex} km/h</small></td>${[130, 125, 120, 115, 110, 105, 100].map(p => `<td><small>${dfT(dfTime(d, ex, p))}</small></td>`).join('')}</tr></tbody></table>
+    <p class="muted">En dessous de 100 %, on continue à enlever ½ point par tranche de 5 %. Une course vaut au maximum 10 : ce qui dépasse est gardé pour la course suivante. <b>Ma note de la leçon</b> = somme de mes notes de course ÷ ${dfPelX()} (le nombre de courses prévues). Une course manquée compte 0.</p>
+    <h3>🤝 Les contrats</h3><p>Chaque contrat ne peut être pris <b>qu'une seule fois</b> : à chaque course, j'en choisis un nouveau. 🤖 = l'appli le valide seule avec les départs et les arrivées ; 👀 = mon observateur le valide.</p>
+    <table class="tbl"><thead><tr><th>Contrat</th><th>Points</th><th>Validé par</th><th>Comment le réussir</th></tr></thead><tbody>
+      ${dfJoks().map(j => `<tr><td><b>${esc(j.l)}</b></td><td>${dfJokPts(j)}</td><td>${j.v === 'auto' ? '🤖 l\'appli' : '👀 l\'observateur'}</td><td><small>${esc(DF_CTR_TIP[j.id] || 'Ton observateur vérifie que le défi est réussi.')}</small></td></tr>`).join('')}</tbody></table>
+    <h3>💡 Mes conseils</h3><ul><li>Je regarde mon <b>temps visé</b> : c'est le temps qui me fait arriver avec tout le monde. Plus vite, je gagne des places.</li>
+      <li>Je choisis le contrat qui correspond à <b>ma façon de courir aujourd'hui</b>, et je garde les plus faciles pour plus tard… ou l'inverse !</li>
+      <li>Je ne pars pas trop vite : la course se gagne dans le dernier tour.</li></ul>
+    <h3>📋 Les VMA et les cibles de la classe</h3>
+    <p class="muted">« Ma cible » = le temps qui me fait arriver avec tout le monde (${pct} % de ma VMA). Pour gagner des places, je dois faire mieux. « Mon meilleur » = mon meilleur ${fmtN(d, 0)} m déjà chronométré (évaluation, course chronométrée ou pelotons).</p>
+    ${S5}</div>
+    <div class="btn-row spread no-print" style="margin-top:12px"><button class="btn" data-print>🖨 Imprimer / PDF</button><button class="btn primary" data-close>Fermer</button></div>`, { wide: true });
+  dfModalBind();
+  return m;
+}
 function dfFiche(t, n, i){
+  if (t === 'pelotons') return dfPelFiche(n, i);
   const e = n != null && i != null ? dfEx(n, i) : null, Fn = DF_FICHES[t], X = DFX[t]; if (!Fn) return;
   const F = Fn(e), li = a => `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   let extra = '', titre = X.n;
@@ -147,7 +199,7 @@ function dfFiche(t, n, i){
   if (DF_TEST(t)) titre = `${X.n} · ${DF_PROTO[dfProto(e)].n}`;
   if (t === 'aventuriers') extra += `<div class="df-map small">${dfAvSVG(e)}</div>`;
   if (DF_FRAC(t) && e) extra += dfFracSchema(n, i, e);
-  if (t === 'pelotons') extra += `<p><b>Les jokers :</b></p>${li(dfJoks().map(j => `${j.l} · ${j.p === 'n' ? '1 pt par coureur doublé' : j.p + ' pts'}`))}`;
+  if (t === 'pelotons') extra += `<p><b>Les contrats</b> (chacun une seule fois) :</p>${li(dfJoks().map(j => `${esc(j.l)} · ${dfJokPts(j)} · ${dfJokHow(j)}`))}`;
   modal(`<h2>📖 ${X.ico} ${esc(titre)}</h2><p class="muted">Fiche élève · à lire avant la leçon</p>${extra}
     <h3>🎯 Le but</h3><p>${esc(F.but)}</p><h3>💡 Ce qu'il faut savoir</h3>${li(F.savoir)}<h3>▶️ Comment ça se passe</h3><ol>${F.deroul.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
     <h3>👥 Mes rôles</h3>${li(F.roles)}<h3>✅ Je réussis si…</h3>${li(F.reussite)}<h3>🛡️ Ma sécurité</h3>${li(F.secu)}<h3>📝 Pour préparer la leçon</h3>${li(F.prep)}
@@ -177,7 +229,7 @@ makeDemoClass = function(){
         if (DF_TEST(e.t)) { const v = e.t === 'bats' ? V[s.id] + G[s.id] : V[s.id]; o = dfProto(e) === 'vameval' ? { vv: Math.max(e.v0 || 8, Math.floor(v * 2) / 2), v0: e.v0 || 8 } : { pn: Math.max(8, Math.min(40, Math.round(v * 100 / dfPlotStep()))) }; }
         else if (e.t === 'equipe') { const n = Math.round(e.dur * 60 * vma * rnd_(0.65, 0.82) / 3.6 / lap); let t = 0; o = { laps: Array.from({ length: n }, () => r10(t += lap / (vma * rnd_(0.68, 0.86) / 3.6), 1)) }; if (e.pauses && k % 4 === 0) o.pz = [[r10(t / 2, 1), r10(t / 2 + 40, 1)]]; }
         else if (e.t === 'aventuriers') { const R = dfBoard(e).routes.map((_, q) => q).filter(q => (q + k) % 9 < 3).slice(0, 2 + (k % 3)); o = { buys: R.map((q, z) => ({ r: q, ts: now() - 2e6 + k * 3000 + z * 90000 })) }; }
-        else if (e.t === 'pelotons') o = { c: Array.from({ length: e.nb }, (_, c) => { const J = dfJoks()[(k + c + l) % dfJoks().length]; return { t: r10(dfTime(e.d, vma, rnd_(102, 128) + q * 8), 2), j: J.id, ok: Math.random() < 0.4 + q * 0.4, nd: J.p === 'n' ? 1 + (k % 3) : 0 }; }) };
+        else if (e.t === 'pelotons') o = { c: Array.from({ length: e.nb }, (_, c) => { const JJ = dfJoks(), J = JJ[(k + c + l * 2) % JJ.length]; return { t: r10(dfTime(e.d, vma, rnd_(100, 124) + q * 8), 2), j: J.id, ok: J.v === 'auto' ? null : Math.random() < 0.4 + q * 0.4 }; }) };
         else if (DF_FRAC(e.t)) { const ok = 0.45 + q * 0.5; o = { r: Array.from({ length: e.series || 1 }, () => dfReps(e).map(() => { const z = Math.random(); return z < ok ? 2 : z < ok + 0.2 ? 1 : 0; })), pil: e.pil === 'serie' ? Object.fromEntries(Array.from({ length: e.series || 1 }, (_, z) => [`s${z}`, pilObj(l, s.id, mate.id, Math.min(1, q + z * 0.05))])) : { fin: pilObj(l, s.id, mate.id, q) } }; }
         else if (e.t === 'eval') { const b = dfTime(e.d, vma, rnd_(97, 108) + q * 4); o = { c: [0, 1, 2].map(() => ({ t: r10(b + rnd_(-3, 5) * (1.2 - q), 2) })), pil: { fin: pilObj(l, s.id, mate.id, q) } }; }
         if (o) { if (k % 13 === 5 && l === 5 && i === 0) o.ab = true; o.ts = now(); x[i] = o; } });
@@ -289,6 +341,8 @@ tr.abd{opacity:.5}
 @media screen{.df-prt>thead,.df-prt>tfoot{display:none}}
 @media print{#toast,#signature,#app-version,#topbar,.tabbar{display:none!important}html,body,body.print-modal{background:#fff!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important}body.print-modal main{display:none!important}body.print-modal .modal-bg{min-height:0!important;height:auto!important}body.print-modal .modal{border-radius:0!important;box-shadow:none!important;background:#fff!important;padding:0!important}.df-prt{width:100%;border-collapse:collapse}.df-prt>tbody>tr>td{padding:0 14mm}.df-prt-h{height:12mm;padding:0!important}.df-prt-f{height:14mm;padding:0 0 6mm!important;text-align:center;vertical-align:bottom;font-size:9pt;color:#555}}
 /* ---- Piliers du jour ---- */
+.df-pf .tbl td,.df-pf .tbl th{font-size:13px;vertical-align:middle;white-space:normal}.df-pf .tbl td small{font-size:12px}.df-pft td{white-space:nowrap}.df-pft .df-pfw{min-width:110px}.df-pf h3 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}
+@media print{.df-pf{font-size:12px}.df-pf p,.df-pf li{font-size:12px}.df-pf h2{font-size:19px}.df-pf h3{font-size:15px;margin:10px 0 4px}.df-pf .tbl td,.df-pf .tbl th,.df-pf .tbl td small{font-size:10.5px;padding:3px 4px}.df-pf .df-pft{break-before:auto}.df-pf tr{break-inside:avoid}.df-pf h3{break-after:avoid}}
 .df-pd h2{margin:0 0 4px}.df-pd .tbl td,.df-pd .tbl th{font-size:13px;vertical-align:top}.df-pd-lv{display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;font-weight:800;padding:0 4px;margin:0 2px 2px 0}
 .df-pd-leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;margin:6px 0 10px;font-size:12px}.df-pd-leg ol{margin:2px 0 0;padding-left:18px}
 @media print{.df-pd p.muted{font-size:12px}.df-pd h2{font-size:20px}.df-pd .tbl{font-size:11px}.df-pd tr{break-inside:avoid}}
@@ -347,15 +401,14 @@ function dfEvalFiche(){
       <p>Tes observateurs et ton professeur regardent ta façon de courir. Le professeur compte pour <b>2/3</b>, tes observateurs pour <b>1/3</b>. Pour chaque pilier, c'est ton <b>dernier</b> niveau observé par le professeur qui compte : tu peux donc progresser jusqu'au bout.</p>
       <div class="scroll-x"><table class="tbl df-evpil"><thead><tr><th>Pilier</th><th>Ce qu'on regarde</th><th>Du moins bien… au mieux</th><th>Leçons</th></tr></thead><tbody>
       ${pl.map(({ p, ls, m }) => `<tr><td><b>${esc(p.n)}</b>${p.ou ? `<br><small class="muted">📍 ${esc(p.ou)}</small>` : ''}</td><td><small>${p.crit.map(esc).join(' · ')}</small></td><td><small>${m === 'desc' ? p.desc.map(d => esc(d.l)).join(' → ') : m === 'on' ? 'chaque critère : oui ou non' : 'note de 1 à 10'}</small></td><td>${ls.length ? L(ls) : '—'}</td></tr>`).join('')}</tbody></table></div>`); }
-  /* 5. bonus pelotons */
-  const PL = X.filter(x => x.e.t === 'pelotons');
+  /* 5. course en pelotons */
+  const PL = X.filter(x => x.e.t === 'pelotons'), PX = PL.length ? dfPelX() : 0;
   if (PL.length) { const e = PL[PL.length - 1].e, ls = [...new Set(PL.map(x => x.l))], vma = 12;
-    blocks.push(`<h3>🐇 Bonus · La course en pelotons · /5 <small class="muted">(leçon${ls.length > 1 ? 's' : ''} ${L(ls)} · points en plus)</small></h3>
-      <p>À chaque course en pelotons, tu marques une note <b>sur 10</b> :</p>
-      ${li([`<b>Ta vitesse /5</b> : le % de ta VMA tenu sur ${e.d} m. 135 % et plus = 5 ; chaque tranche de 5 % en dessous enlève ½ point (125 % = 4 · 115 % = 3 · 100 % = 1,5). Exemple avec une VMA de ${vma} km/h : 5/5 en ${ts(dfTime(e.d, vma, 135))}, 3/5 en ${ts(dfTime(e.d, vma, 115))}.`, '<b>+ ton joker</b>, s\'il est réussi et validé par ton observateur (par exemple 7 pts pour « personne ne me double »).', 'Une course compte au maximum 10 ; ce qui dépasse est gardé en réserve pour la course suivante.'])}
-      <p>On fait la <b>moyenne de toutes tes courses en pelotons</b> du cycle, puis la classe est classée. Ton bonus dépend de ta place :</p>
-      <table class="tbl"><thead><tr><th>Ma place dans la classe</th><th>les 20 % premiers</th><th>20 à 40 %</th><th>40 à 60 %</th><th>60 à 80 %</th><th>les 20 % derniers</th></tr></thead><tbody><tr><td>Bonus /5</td><td><b>5</b></td><td><b>4</b></td><td><b>3</b></td><td><b>2</b></td><td><b>1</b></td></tr></tbody></table>
-      <p class="muted">Comme ta vitesse est calculée avec <b>ta</b> VMA, tout le monde peut être en haut du classement : il faut courir vite pour ton niveau et choisir le bon joker.</p>`); }
+    blocks.push(`<h3>🐇 La course en pelotons (course poursuite) · /10 <small class="muted">(leçon${ls.length > 1 ? 's' : ''} ${L(ls)} · note à part)</small></h3>
+      <p>À chaque course, tu marques une note <b>sur 10</b> :</p>
+      ${li([`<b>Ta vitesse /5</b> : le % de ta VMA tenu sur ${e.d} m. 130 % et plus = 5 ; chaque tranche de 5 % en dessous enlève ½ point (120 % = 4 · 110 % = 3 · 100 % = 2). Exemple avec une VMA de ${vma} km/h : 5/5 en ${ts(dfTime(e.d, vma, 130))}, 3/5 en ${ts(dfTime(e.d, vma, 110))}.`, '<b>+ ton contrat</b>, s\'il est réussi. Tu ne peux prendre <b>chaque contrat qu\'une fois</b> sur le cycle.', 'Une course compte au maximum 10 ; ce qui dépasse est gardé en réserve pour la course suivante.'])}
+      <p>Ta note = <b>somme de tes notes de course ÷ ${PX}</b> (le nombre de courses prévues sur le cycle). Une course manquée compte 0.</p>
+      <p class="muted">Comme ta vitesse est calculée avec <b>ta</b> VMA, tout le monde peut avoir 10 : il faut courir vite pour ton niveau et réussir des contrats variés.</p>`); }
   /* niveaux des fils */
   const fils = [FR, FB].filter(Boolean);
   const lv = fils.length ? `<h3>⚖️ Comment on passe au niveau du fil</h3>
@@ -364,8 +417,8 @@ function dfEvalFiche(){
       <p class="muted">Sur ta fiche (tablette), ${fils.length > 1 ? 'les pelotes montrent' : 'la pelote montre'} ton niveau à chaque leçon : tu peux suivre où tu en es.</p>` : '';
   const tot = parts.reduce((a, p) => a + p[2], 0);
   modal(`<h2>📝 Comment je suis évalué·e en demi-fond</h2><p class="muted">Fiche élève · ${esc(className())} · cycle de ${S.settings.nbLessons} leçons</p>
-    <div class="df-evsum">${parts.map(([n, d, m]) => `<div><b>${n}</b><small>${d}</small><span>/${m}</span></div>`).join('')}${PL.length ? '<div><b>🐇 Bonus</b><small>Course en pelotons</small><span>+5</span></div>' : ''}</div>
-    <p>Mon évaluation est faite de <b>${parts.length} parties</b>, notées séparément (${parts.map(p => p[2]).join(' + ')} = ${tot} points)${PL.length ? ', <b>plus un bonus /5</b> pour la course en pelotons' : ''}. Le principe : <b>je suis comparé·e à moi-même</b>, grâce à ma VMA.</p>
+    <div class="df-evsum">${parts.map(([n, d, m]) => `<div><b>${n}</b><small>${d}</small><span>/${m}</span></div>`).join('')}${PL.length ? '<div><b>🐇 À part</b><small>Course en pelotons</small><span>/10</span></div>' : ''}</div>
+    <p>Mon évaluation est faite de <b>${parts.length} parties</b>, notées séparément (${parts.map(p => p[2]).join(' + ')} = ${tot} points)${PL.length ? ', <b>plus une note à part /10</b> pour la course en pelotons' : ''}. Le principe : <b>je suis comparé·e à moi-même</b>, grâce à ma VMA.</p>
     ${blocks.join('')}${lv}
     <h3>💡 Mes conseils</h3>${li(['Connais ta VMA par cœur et calcule tes temps cibles avant l\'évaluation.', ...(EV.length ? [`Sur les ${EV[EV.length - 1].e.d} m, la régularité vaut 3 points : ne pars pas trop vite à la première course.`] : []), 'Chaque leçon compte pour les fils : on ne rattrape pas une leçon où on a abandonné.', 'Observer, c\'est aussi être noté : prends ton rôle d\'observateur au sérieux.'])}
     <div class="btn-row spread no-print" style="margin-top:12px"><button class="btn" data-print>🖨 Imprimer</button><button class="btn primary" data-close>Fermer</button></div>`, { wide: true });

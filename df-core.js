@@ -55,7 +55,7 @@ function dfxDefault(t){
   if (DF_TEST(t)) return { ...b, dur:360, proto:'cooper', v0:8 };
   if (t === 'aventuriers') return { ...b, dur:30, taille:2, form:'alea', attr:'alea', nbParc:3, coefTri:0.9, tabs:2, plat:'loire' };
   if (t === 'equipe') return { ...b, dur:12, nbEq:4, form:'equi', tabs:1, pauses:false };
-  if (t === 'pelotons') return { ...b, d:500, nb:3, ns:3, rec:5 };
+  if (t === 'pelotons') return { ...b, d:500, nb:1, ns:2, rec:5, pct:110 };
   if (t === 'eval') return { ...b, d:500, nb:3, rec:10 };
   if (t === 'chrono') return { ...b, d:1000, nb:1, dep:'commun', pct:90 };
   if (DF_FRAC(t)) { const f = dfClone(DF_FORMES[t][0]); return { ...b, forme:f.n, ...f, pil:'serie' }; }
@@ -297,7 +297,7 @@ function dfExSummary0(e){
   if (DF_TEST(e.t)) return dfProto(e) === 'vameval' ? `VAMEVAL · départ ${fmtN(e.v0 || 8, 1)} km/h, +0,5 km/h par minute · plots tous les ${fmtN(dfVamStep(), 1)} m` : `Demi-Cooper · 6 min · plots tous les ${fmtN(dfPlotStep(), 0)} m`;
   if (e.t === 'aventuriers') return `${dfBoardName(e)} · ${e.dur} min · ${e.taille === 3 ? 'trinômes' : 'binômes'} · ${e.nbParc} parcours · 1 tronçon = ${dfSegM(e)} m`;
   if (e.t === 'equipe') return `${e.dur} min · ${e.nbEq} équipes · ${e.tabs} tablette(s)`;
-  if (e.t === 'pelotons') return `${e.nb} × ${e.d} m · ${e.ns} séries`;
+  if (e.t === 'pelotons') return `${e.nb} × ${e.d} m · ${e.ns} séries · poursuite à ${e.pct || 110} %`;
   if (e.t === 'eval') return `${e.nb} × ${e.d} m · récup ${e.rec} min`;
   if (DF_FRAC(e.t)) return dfFracSummary(e);
   return '';

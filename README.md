@@ -1,6 +1,6 @@
 # Demi-fond N'EPS
 
-CA1 · Demi-fond · performance auto-référencée · Quentin Delisle · socle N'EPS 1.3.0 · **v2.8.5**
+CA1 · Demi-fond · performance auto-référencée · Quentin Delisle · socle N'EPS 1.3.0 · **v2.8.6**
 
 ## Fichiers
 
@@ -19,7 +19,7 @@ CA1 · Demi-fond · performance auto-référencée · Quentin Delisle · socle N
 
 ## Piste
 
-Espace enseignant → ⚙️ **Paramètres du cycle** (tout le cycle : nombre de leçons, piste, forme de saisie des piliers, jokers) · 🗺️ **Programmation des leçons** (chaque leçon : exercices et réglages, équipes, parcours, pilier(s) observé(s), leçon d'évaluation). Piste : piste circulaire (1 tour = longueur) ou couloir en aller-retour (1 tour = 2 × longueur).
+Espace enseignant → ⚙️ **Paramètres du cycle** (tout le cycle : nombre de leçons, piste, forme de saisie des piliers, contrats) · 🗺️ **Programmation des leçons** (chaque leçon : exercices et réglages, équipes, parcours, pilier(s) observé(s), leçon d'évaluation). Piste : piste circulaire (1 tour = longueur) ou couloir en aller-retour (1 tour = 2 × longueur).
 Tour impossible au-delà de 26 km/h. Demi-Cooper : un plot tous les ≈ 50 m, numérotés en continu ; on ne compte pas les tours sur la tablette, on place chaque élève sur la case de son plot d'arrêt (8 à 40 ; plot n = n ÷ 2 km/h avec 50 m).
 
 ## Cycle par défaut (1 à 4 exercices par leçon, modifiable)
@@ -38,7 +38,7 @@ Tour impossible au-delà de 26 km/h. Demi-Cooper : un plot tous les ≈ 50 m, nu
 ## Barèmes
 
 - **Bats tes perfs /6** (progrès de VMA) : moins bien → 1 (plus de 1 km/h perdu) ou 2 · même VMA (−0,25 à +0,4) → 3 · +0,5 à 1,4 → 4 · +1,5 à 2,4 → 5 · +2,5 et plus → 6.
-- **Pelotons /10 par course** : % de VMA (135 % et plus = 5, −0,5 par tranche de 5 %) + points du joker validé ; au-delà de 10, report sur la course suivante.
+- **Pelotons /10 par course** : % de VMA (135 % et plus = 5, −0,5 par tranche de 5 %) + points du contrat validé ; au-delà de 10, report sur la course suivante.
 - **Test VMA** : demi-Cooper (6 min, VMA = distance ÷ 100) ou VAMEVAL (paliers d'1 min, +0,5 km/h, un bip par plot ≈ 20 m ; VMA = dernier palier terminé), au choix dans la Programmation.
 - **Run Express** : plateau au choix ; 1 tronçon = distance réglée en mètres (par défaut 1 tour) ; trajets 1 → 1 pt, 2 → 2, 3 → 4, 4 → 7, 5 → 10 ; parcours relié = sa valeur (plus court chemin en tronçons) ; +10 plus de villes, +10 plus de parcours (égalité : le premier) ; trinômes × coefficient s'il y a aussi des binômes.
 - **Évaluation (blocs séparés)** : AFL1 3 × 500 m /12 (3 pts par course selon le % de VMA : 110 % = 3 · 105 = 2,5 · 100 = 2 · 95 = 1,5 · 90 = 1 · 85 = 0,5 ; régularité /3 : −0,5 par tranche de 4 s d'écart entre deux courses) · Bats tes perfs /6 · 🔴 **Fil rouge · Investissement /6** = coureur /3 (exercices sans abandon, cibles des fractionnés) + observateur /3 (observations faites, accord avec l'enseignant) · 🔵 **Fil bleu · Piliers /6** = piliers notés par l'enseignant (2/3) et par les observateurs (1/3).
@@ -109,6 +109,19 @@ Nouvelles situations à ajouter dans la Programmation des leçons (le cycle par 
 
 ## Version 2.8.5
 
-- Course en pelotons : le bouton du joker sert à tout. Avant l'arrivée, il permet de choisir le joker ; après l'arrivée, chaque toucher le fait passer de « à valider » à « ✅ atteint » puis « ❌ pas atteint » (✎ pour changer de joker). Joker « lièvre » atteint : ligne « Doublés : − n + » pour le nombre de coureurs doublés (les boutons ne sont plus coupés dans les tuiles compactes). Texte d'explication 1-2-3-4 retiré.
+- Course en pelotons : le bouton du contrat sert à tout. Avant l'arrivée, il permet de choisir le contrat ; après l'arrivée, chaque toucher le fait passer de « à valider » à « ✅ atteint » puis « ❌ pas atteint » (✎ pour changer de contrat). Contrat « lièvre » atteint : ligne « Doublés : − n + » pour le nombre de coureurs doublés (les boutons ne sont plus coupés dans les tuiles compactes). Texte d'explication 1-2-3-4 retiré.
 - Le drapeau 🚩 est remplacé par un bouton « Abandon » (rouge « Abandon ✓ » une fois coché ; toucher à nouveau pour annuler), dans tous les exercices.
 - Bouton de départ des chronos : 🗣️ Départ (au lieu du pistolet).
+
+## Version 2.8.6
+
+- Course en pelotons : les « jokers » s'appellent désormais des **contrats** (🤝), partout (tablette, programmation, fiches, évaluation). Les contrats déjà saisis sont conservés.
+
+## Nouveautés 2.9 · course en pelotons en « course poursuite »
+- Séries mélangées (VMA différentes, réglage « VMA mélangées » par défaut). Départs décalés comme All finishers : à l'allure choisie (110 % de VMA par défaut), tout le monde arrive ensemble ; la tablette annonce « Prénom et Prénom, dans 10 secondes » puis siffle chaque départ.
+- Note d'une course /10 = vitesse /5 (130 % de VMA et plus = 5, ½ point de moins par tranche de 5 %) + points du contrat réussi ; plafond 10, surplus reporté à la course suivante.
+- Note du cycle /10 = somme des notes de course ÷ nombre de courses à réaliser (Paramètres du cycle → 🐇 Course en pelotons : contrats et note ; par défaut, le nombre de courses programmées). Une course non courue compte 0. Elle remplace l'ancien bonus /5 au classement.
+- Nouveaux contrats : ⚖️ Bilan positif, 🥇 Podium, ⏱️ Pile-poil, 📈 Je progresse (validés par l'appli 🤖) ; 🔥 La remontada, 🚀 Finish fort, 🐇 La locomotive (validés par l'observateur 👀). L'enseignant peut toujours corriger.
+- Un contrat ne peut être pris qu'une seule fois par élève sur le cycle.
+- 2.9.1 : fiche complète de la course en pelotons (📖 Fiche dans l'exercice) : principe, déroulement, barème, contrats avec conseils, et tableau de la classe par série (VMA, départ, temps visé, temps pour 5/5 à 2/5, contrats déjà pris, case « mon contrat »). Imprimable en PDF.
+- 2.9.2 : la fiche de la course en pelotons parle de la leçon ; le tableau de la classe donne seulement la VMA retenue, la cible sur la distance (au % choisi) et le meilleur temps déjà chronométré sur cette distance (évaluation, course chronométrée, pelotons). Les séries ne figurent plus sur la fiche.

@@ -52,22 +52,35 @@ function dfPlotPos(k){
 }
 function dfTestView(n, i, e){
   if (dfProto(e) === 'vameval') return dfVamView(n, i, e);
-  const key = `t${n}-${i}`, list = dfExList(n, i, e), sel = UI.dfSel || [], st = dfPlotStep();
+  const key = `t${n}-${i}`, list = dfExList(n, i, e), sel = UI.dfSel || [], st = dfPlotStep(), T = dfTimer(key), M = dfBatsM();
+  const md = (UI.dfBMode || {})[key], fin = md ? md === 'fin' : (!T.run && T.acc >= (e.dur || 360) - 0.5);
+  const nb = list.length, cols = nb <= 8 ? 4 : nb <= 15 ? 5 : nb <= 30 ? 6 : nb <= 42 ? 7 : 8, rows = Math.max(1, Math.ceil(nb / cols));
+  const tog = `<button class="btn small ${fin ? '' : 'primary'}" data-action="dfBEnd" data-key="${key}" data-fin="${fin ? 1 : 0}">${fin ? '↩ Revenir au comptage des tours' : '🏁 Saisir les plots d\'arrêt'}</button>`;
   let h = `${dfGrpChips(n, i, e)}
-    <div class="card df-setup"><b>📐 Mise en place :</b> ${dfPiste().mode === 'couloir' ? `couloir de ${dfPiste().L} m en aller-retour` : `piste de ${dfLap()} m`}, un plot tous les ${fmtN(st, 0)} m, numérotés en continu (plot n = n × ${fmtN(st, 0)} m).
-      <button class="btn small" data-action="dfPlotsGuide" data-n="${n}" data-i="${i}">📍 Placement des plots</button></div>
-    ${dfTimerHTML(key, [{ n:'Demi-Cooper · temps restant', s: e.dur || 360 }])}
-    <p class="muted">Au coup de sifflet, chaque coureur s'arrête et annonce le numéro du dernier plot dépassé. Touchez les tuiles des coureurs arrêtés au même plot, puis le numéro du plot.</p>
-    <div class="card df-plotbar ${sel.length ? '' : 'dim'}"><div class="btn-row spread"><b>${sel.length ? sel.length + ' coureur(s) sélectionné(s) → plot d\'arrêt :' : 'Sélectionnez des coureurs, puis le plot'}</b><button class="btn small ghost" data-action="dfSelAll">Tout / rien</button></div>
-      <div class="df-pn">${DF_PN.map(k => `<button class="df-pnb" data-action="dfPlot" data-k="${k}" ${sel.length ? '' : 'disabled'}><b>${k}</b><small>${fmtN(k * st / 100, 1)} km/h</small></button>`).join('')}</div></div>`;
-  h += `<div class="tiles">${list.map(s => { const x = dfX(n, s.id, i) || {}, v = dfTestVma(n, s.id, i), pn = dfTestPn(x);
-    const g = e.t === 'bats' ? dfBatsGain(n, s.id, i) : null, ref = e.t === 'bats' ? dfVmaRef(n, s.id, i) : null;
-    const inner = `<span class="df-big">${pn != null ? pn : '—'}<small> ${pn != null ? 'plot' : ''}</small></span>
-      <span class="meta">${v != null ? `<b>${fmtN(v, 1)} km/h</b> · ${fmtN(dfTestDist(x), 0)} m` : '&nbsp;'}</span>
-      ${e.t === 'bats' ? `<span class="meta">${ref ? `avant : ${fmtN(ref.v, 1)}` : 'pas de VMA avant'}${g != null ? ` · <b class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '+' : '−'}${fmtN(Math.abs(g), 1)}</b> · ${dfBatsNote(g)}/6` : ''}</span>` : ''}${dfAbBtn(n, i, s.id)}`;
-    return dfTile(s.id, inner, { cls: `${sel.includes(s.id) ? 'sel' : ''} ${x.ab ? 'abd' : ''}`, attrs: `data-action="dfSel" data-sid="${s.id}" data-i="${i}"` }); }).join('')}</div>`;
+    <div class="df-bhead">${dfTimerHTML(key, [{ n:'Demi-Cooper · temps restant', s: e.dur || 360 }], { extra: tog })}
+      <p class="muted df-bhint">${fin ? `<b>Fin :</b> touchez les coureurs arrêtés au même endroit, puis leur plot d'arrêt <b>dans le dernier tour</b>. Abandons : ici.`
+        : `<b>Touchez un coureur à chaque passage de la ligne</b> (+1 tour) · piste ${dfLap()} m, plot tous les ${fmtN(st, 0)} m`} <button class="btn small ghost" data-action="dfPlotsGuide" data-n="${n}" data-i="${i}">📍 Plots</button><button class="btn small ghost" data-action="dfFiche" data-t="${e.t}" data-n="${n}" data-i="${i}">📖 Fiche</button></p></div>
+    ${fin ? `<div class="card df-plotbar df-bplots ${sel.length ? '' : 'dim'}"><div class="df-pn">${Array.from({ length: M }, (_, q) => { const P = dfPlotPos(q); return `<button class="df-pnb" data-action="dfPlotEnd" data-q="${q}" ${sel.length ? '' : 'disabled'}><b>${q === 0 ? 'Ligne' : 'Plot ' + q}</b><small>+${fmtN(q * st, 0)} m${P.sens && q ? ' · ' + P.sens : ''}</small></button>`; }).join('')}</div>
+      <div class="btn-row"><b>${sel.length ? sel.length + ' sélectionné(s) :' : 'Sélectionnez des coureurs, puis :'}</b><button class="btn small" data-action="dfBLap" data-d="-1" ${sel.length ? '' : 'disabled'}>− 1 tour</button><button class="btn small" data-action="dfBLap" data-d="1" ${sel.length ? '' : 'disabled'}>＋ 1 tour</button><button class="btn small red" data-action="dfBAb" ${sel.length ? '' : 'disabled'}>🚩 Abandon</button><button class="btn small ghost" data-action="dfSelAll">Tout / rien</button></div></div>` : ''}`;
+  h += `<div class="df-btiles df-fit ${fin ? 'fin' : ''}" data-rows="${rows}" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${list.map(s => { const x = dfX(n, s.id, i) || {}, L = (x.laps || []).length, v = dfTestVma(n, s.id, i);
+    const g = e.t === 'bats' ? dfBatsGain(n, s.id, i) : null, last = [...(x.laps || [])].reverse().find(t => t != null), a = `data-sid="${s.id}" data-i="${i}"`;
+    const inner = fin
+      ? `<span class="meta">${x.ab ? '<b class="down">🚩 Abandon</b>' : v != null ? `<b>${fmtN(dfTestDist(x), 0)} m · ${fmtN(v, 1)} km/h</b>${g != null ? ` · <b class="${g >= 0 ? 'up' : 'down'}">${g >= 0 ? '+' : '−'}${fmtN(Math.abs(g), 1)}</b> · ${dfBatsNote(g)}/6` : ''}` : 'plot à saisir'}</span>`
+      : `<span class="meta">${last != null ? '⏱ ' + dfT(last) : '&nbsp;'}</span>${L ? `<button class="df-minus" data-action="dfLapUndo" ${a} title="Annuler le dernier tour">−</button>` : ''}`;
+    const right = `<b class="df-bl"><b>${L}</b>${fin ? ` t${x.pq != null ? ` + ${x.pq ? 'p' + x.pq : 'ligne'}` : ''}` : ''}</b>`;
+    return dfTile(s.id, inner, { right, cls: `df-bt ${fin && sel.includes(s.id) ? 'sel' : ''} ${x.ab ? 'abd' : ''} ${fin && v != null ? 'df-stopped' : ''}`, attrs: `data-action="${fin ? 'dfSel' : 'dfLapAdd'}" ${a}` }); }).join('')}</div>`;
   return h;
 }
+/* plots dans un tour (piste circulaire : tour ÷ écart ; couloir : aller + retour) */
+const dfBatsM = () => Math.max(1, Math.round(dfLap() / dfPlotStep()));
+const dfBatsSync = o => { if (o.pq != null) o.pn = (o.laps || []).length * dfBatsM() + o.pq; };
+/* hauteur des grilles .df-fit = bas de l'écran (aucun défilement pendant la saisie) */
+function dfFitAll(){ const G = document.querySelectorAll('.df-fit'); document.body.classList.toggle('df-compact', !!document.querySelector('.df-btiles'));
+  G.forEach(g => { const top = g.getBoundingClientRect().top; let h = Math.max(240, innerHeight - top - 8); g.style.height = h + 'px';
+    const after = document.documentElement.scrollHeight - (g.getBoundingClientRect().bottom + scrollY); if (after > 0 && after < 120) h = Math.max(240, h - after);   // marge du bas seulement (pas un panneau placé dessous)
+    g.style.height = h + 'px'; const r = +g.dataset.rows || 1; g.style.setProperty('--bh', Math.round((h - 8 * (r - 1)) / r) + 'px'); }); }
+addEventListener('resize', dfFitAll);
+new MutationObserver(() => requestAnimationFrame(dfFitAll)).observe(document.documentElement, { childList: true, subtree: true });
 /* ---------- VAMEVAL ---------- */
 const DF_VAMN = 30;                                                     // paliers prévus (8 → 22,5 km/h)
 function dfVamTimer(n, i, e){
@@ -507,9 +520,14 @@ Object.assign(ACT, {
     const x = dfX(n, d.sid, i) || {}, L = x.laps || [], last = [...L].reverse().find(v => v != null);
     if (x.pz && x.pz.length && x.pz[x.pz.length - 1][1] == null) return toast('⏸ ' + nameOf(d.sid) + ' est en pause');
     if (!force && t != null && last != null && t - last < dfLapMin()) { toast(`⚠️ ${nameOf(d.sid)} : passage trop rapide, ignoré (＋ pour forcer)`); return; }
-    dfSetX(n, d.sid, i, o => { (o.laps = o.laps || []).push(t); }); beepShort(); if (navigator.vibrate) navigator.vibrate(30); rerender(); },
+    if (!force && t != null && last == null && L.length === 0 && t < dfLapMin() && DF_TEST(e.t)) { toast(`⚠️ ${nameOf(d.sid)} : trop tôt pour un tour complet`); return; }
+    dfSetX(n, d.sid, i, o => { (o.laps = o.laps || []).push(t); dfBatsSync(o); }); beepShort(); if (navigator.vibrate) navigator.vibrate(30); rerender(); },
   dfLapForce: d => ACT.dfLapAdd(d, null, true),
-  dfLapUndo: d => { const n = curLesson(); dfSetX(n, d.sid, +d.i, o => { (o.laps || []).pop(); }); rerender(); },
+  dfLapUndo: d => { const n = curLesson(); dfSetX(n, d.sid, +d.i, o => { (o.laps || []).pop(); dfBatsSync(o); }); rerender(); },
+  dfBEnd: d => { const M = UI.dfBMode = UI.dfBMode || {}; M[d.key] = d.fin === '1' ? 'tours' : 'fin'; UI.dfSel = []; rerender(); },
+  dfBLap: d => { const n = curLesson(), i = UI.ex; (UI.dfSel || []).forEach(sid => dfSetX(n, sid, i, o => { o.laps = o.laps || []; if (+d.d > 0) o.laps.push(null); else o.laps.pop(); dfBatsSync(o); })); rerender(); },
+  dfBAb: () => { const n = curLesson(), i = UI.ex, S_ = UI.dfSel || [], on = !S_.every(sid => (dfX(n, sid, i) || {}).ab); S_.forEach(sid => dfSetX(n, sid, i, o => { if (on) o.ab = true; else delete o.ab; })); UI.dfSel = []; rerender(); },
+  dfPlotEnd: d => { const n = curLesson(), i = UI.ex, q = +d.q; (UI.dfSel || []).forEach(sid => dfSetX(n, sid, i, o => { o.pq = q; delete o.plot; delete o.vv; delete o.vt; dfBatsSync(o); })); UI.dfSel = []; rerender(); },
   dfPause: d => { const n = curLesson(), i = +d.i, T = dfTimer(`q${n}-${i}`), t = r10(dfTNow(T), 1);
     dfSetX(n, d.sid, i, o => { const P = o.pz = o.pz || []; if (P.length && P[P.length - 1][1] == null) P[P.length - 1][1] = t; else P.push([t, null]); }); rerender(); },
   dfTabSel: d => { ROOT.dfTab = +d.k; save(); rerender(); },

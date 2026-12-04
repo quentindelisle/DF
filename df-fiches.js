@@ -343,6 +343,15 @@ tr.abd{opacity:.5}
 /* ---- Piliers du jour ---- */
 .df-pf .tbl td,.df-pf .tbl th{font-size:13px;vertical-align:middle;white-space:normal}.df-pf .tbl td small{font-size:12px}.df-pft td{white-space:nowrap}.df-pft .df-pfw{min-width:110px}.df-pf h3 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}
 @media print{.df-pf{font-size:12px}.df-pf p,.df-pf li{font-size:12px}.df-pf h2{font-size:19px}.df-pf h3{font-size:15px;margin:10px 0 4px}.df-pf .tbl td,.df-pf .tbl th,.df-pf .tbl td small{font-size:10.5px;padding:3px 4px}.df-pf .df-pft{break-before:auto}.df-pf tr{break-inside:avoid}.df-pf h3{break-after:avoid}}
+.df-btiles{display:grid;gap:8px;margin-top:6px;--bh:110px}.df-btiles .df-bt{display:flex;flex-direction:column;justify-content:center;gap:0;overflow:hidden;min-height:0;padding:4px 8px 4px 18px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.df-bt .df-th{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0;width:100%}.df-bt .df-th .df-bl{flex:none}.df-btiles .df-bt .df-th{padding-right:0!important}.df-btiles .df-bt .name{padding-right:0!important}
+.df-bt .name{flex:1 1 auto;font-size:clamp(14px,calc(var(--bh) * .27),30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.df-bl{color:var(--navy);font-weight:800;font-size:clamp(12px,calc(var(--bh) * .16),18px);white-space:nowrap}.df-bl b{font-size:clamp(20px,calc(var(--bh) * .42),48px);line-height:1}
+.df-bt .meta{font-size:clamp(11px,calc(var(--bh) * .13),14px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.df-btiles:not(.fin) .df-bt:active{transform:scale(.97);background:#E8F5E9}
+.df-bt .df-minus{position:absolute;left:auto;right:4px;bottom:4px;width:clamp(26px,calc(var(--bh) * .32),40px);height:clamp(26px,calc(var(--bh) * .32),40px);min-width:0;min-height:0;padding:0;border-radius:50%;border:2px solid var(--navy);background:#fff;font-size:18px;font-weight:900;line-height:1}
+body.df-compact .df-exhead{display:none}.df-bhead .df-timer{margin:2px 0;padding:6px 12px}.df-bhead .df-timer b{font-size:34px}.df-bhead .df-timer small{font-size:12px}.df-bhead .df-bhint{margin:2px 0;font-size:14px}.df-bhint .btn{padding:2px 8px;min-height:0}
+.df-bplots{margin:4px 0;padding:6px 8px}.df-bplots .df-pn{margin:0;display:flex;flex-wrap:wrap;gap:6px}.df-bplots .df-pnb{min-height:44px;padding:2px 10px;flex-direction:row;gap:6px;align-items:baseline}.df-bplots .btn-row{margin-top:6px;align-items:center}
 .df-pd h2{margin:0 0 4px}.df-pd .tbl td,.df-pd .tbl th{font-size:13px;vertical-align:top}.df-pd-lv{display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;font-weight:800;padding:0 4px;margin:0 2px 2px 0}
 .df-pd-leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;margin:6px 0 10px;font-size:12px}.df-pd-leg ol{margin:2px 0 0;padding-left:18px}
 @media print{.df-pd p.muted{font-size:12px}.df-pd h2{font-size:20px}.df-pd .tbl{font-size:11px}.df-pd tr{break-inside:avoid}}

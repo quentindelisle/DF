@@ -143,7 +143,9 @@ function dfFracSchema(n, i, e){
    FICHE COMPLÈTE · COURSE EN PELOTONS (course poursuite) avec les VMA de la classe
    ===================================================================== */
 const DF_CTR_TIP = {
-  bilan: 'Pars à ton allure, puis accélère dans la 2e moitié : chaque coureur doublé compte +1, chaque coureur qui te double compte −1. Il faut finir avec un total positif.',
+  bilan: 'Pars à ton allure, puis accélère dans la 2e moitié : chaque coureur doublé compte +1, chaque coureur qui te double compte −1. Il faut finir avec un total positif. Un coureur que tu doubles et qui te redouble ensuite ne compte pas.',
+  chasse: '1 point pour chaque coureur que tu doubles (jusqu\'à 6). Attention : si un coureur que tu as doublé te redouble ensuite, il ne compte plus. Il faut rester devant jusqu\'à la ligne !',
+  vict: 'Tu dois franchir la ligne en premier de ta série. Comme les départs sont décalés, il faut rattraper tous ceux partis avant toi… et résister à ceux partis après.',
   remont: 'Garde des forces : c\'est dans le dernier tour que tu dois doubler au moins 3 coureurs. Ton observateur compte.',
   podium: 'Tu dois franchir la ligne dans les 3 premiers de ta série. Comme les départs sont décalés, tout le monde a sa chance.',
   pile: 'Ton temps visé est dans le tableau. Arrive à ± 2 s : 5 pts ; à ± 4 s : 2 pts. Une course de régularité, pas de vitesse.',

@@ -211,8 +211,10 @@ function dfChrHTML(key){ const c = dfChr(key);
    ===================================================================== */
 const DF_CTR_DEF = [
   { id:'bilan', l:'⚖️ Bilan positif : je double plus de coureurs que je ne me fais doubler', p:5, v:'auto', on:true },
+  { id:'chasse', l:'🎯 Le chasseur : +1 point par coureur doublé', p:'n', max:6, v:'auto', on:true },
   { id:'remont', l:'🔥 La remontada : je double 3 coureurs dans le dernier tour', p:6, v:'obs', on:true },
   { id:'podium', l:'🥇 Podium : je finis dans les 3 premiers de ma série', p:5, v:'auto', on:true },
+  { id:'vict', l:'🏆 Je gagne ma série : je franchis la ligne en premier', p:7, v:'auto', on:true },
   { id:'pile', l:'⏱️ Pile-poil : je fais mon temps visé à ± 2 s (± 4 s : 2 pts)', p:5, v:'auto', on:true },
   { id:'prog', l:'📈 Je progresse : je vais plus vite qu\'à ma course précédente', p:4, v:'auto', on:true },
   { id:'finish', l:'🚀 Finish fort : mon 2e tour est plus rapide que le 1er', p:4, v:'obs', on:true },
@@ -228,7 +230,7 @@ const DF_JOK_OLD = [
 const dfJokAll = () => (S.params && S.params.ctr) || DF_CTR_DEF;
 const dfJoks = () => dfJokAll().filter(j => j.on !== false);
 const dfJok = id => !id ? null : dfJokAll().find(j => j.id === id) || DF_CTR_DEF.find(j => j.id === id) || DF_JOK_OLD.find(j => j.id === id) || null;
-const dfJokPts = J => J.p === 'n' ? '1 pt par coureur doublé' : J.p + ' pts';
+const dfJokPts = J => J.p === 'n' ? `1 pt par coureur doublé${J.max ? ' (max ' + J.max + ')' : ''}` : J.p + ' pts';
 const dfJokShort = J => J.l.split(' : ')[0];
 const dfJokHow = J => J.v === 'auto' ? '🤖 validé par l\'appli' : '👀 validé par l\'observateur';
 const DF_PEL_TOP = 130;
@@ -254,18 +256,21 @@ function dfCtrAuto(n, sid, i, e, k, J){
     return d <= 2 ? { ok: true, pts: J.p, why } : d <= 4 ? { ok: true, pts: Math.min(2, J.p), why, part: true } : { ok: false, pts: 0, why }; }
   if (J.id === 'prog') { const pv = dfPelPrev(n, sid, i, k), cur = dfPelPct(n, sid, i, e, k); if (!pv || cur == null) return null;
     return { ok: cur > pv.pct, pts: cur > pv.pct ? J.p : 0, why: `${fmtN(pv.pct, 0)} % → ${fmtN(cur, 0)} % VMA` }; }
-  if (J.id === 'podium' || J.id === 'bilan') { const G = dfPelGroup(n, i, e, k, dfTeamOf(n, i, e, sid)), me = G.find(g => g.sid === sid); if (!me) return null;
-    if (J.id === 'podium') { const r = 1 + G.filter(g => g.at < me.at - 0.005).length; return { ok: r <= 3, pts: r <= 3 ? J.p : 0, why: `${r}${r === 1 ? 'er' : 'e'} de la série` }; }
+  if (['podium', 'bilan', 'vict', 'chasse'].includes(J.id)) { const G = dfPelGroup(n, i, e, k, dfTeamOf(n, i, e, sid)), me = G.find(g => g.sid === sid); if (!me) return null;
+    if (J.id === 'podium' || J.id === 'vict') { const r = 1 + G.filter(g => g.at < me.at - 0.005).length, lim = J.id === 'vict' ? 1 : 3; return { ok: r <= lim, pts: r <= lim ? J.p : 0, why: `${r}${r === 1 ? 'er' : 'e'} de la série` }; }
+    /* un coureur « doublé » = parti avant moi et arrivé après moi : s'il me redouble ensuite, il arrive avant moi et ne compte pas */
     const dbl = G.filter(g => g.off < me.off - 0.01 && g.at > me.at + 0.005).length, sub = G.filter(g => g.off > me.off + 0.01 && g.at < me.at - 0.005).length;
+    if (J.id === 'chasse') { const p = Math.min(dbl, J.max || 99); return { ok: dbl > 0, pts: p, why: `${dbl} doublé${dbl > 1 ? 's' : ''}` }; }
     return { ok: dbl > sub, pts: dbl > sub ? J.p : 0, why: `doublés ${dbl} · doublé par ${sub}` }; }
   return null;
 }
 /* résultat du contrat : correction de l'enseignant (c.ok) > validation automatique > à valider */
 function dfCtrRes(n, sid, i, e, k){
   const c = dfPelC(n, sid, i, k), J = c && dfJok(c.j); if (!J) return null;
-  const A = J.v === 'auto' ? dfCtrAuto(n, sid, i, e, k, J) : null, full = J.p === 'n' ? (+c.nd || 0) : +J.p;
+  const A = J.v === 'auto' ? dfCtrAuto(n, sid, i, e, k, J) : null, full = J.p === 'n' ? (c.nd != null ? +c.nd : A ? A.pts : 0) : +J.p;
   if (c.ok === true) return { J, ok: true, pts: full, man: true, A };
   if (c.ok === false) return { J, ok: false, pts: 0, man: true, A };
+  if (A && J.p === 'n' && c.nd != null) return { J, ...A, ok: +c.nd > 0, pts: Math.min(+c.nd, J.max || 99), man: true };   // nombre corrigé à la main
   if (A) return { J, ...A, auto: true };
   return { J, ok: null, pts: 0 };
 }
@@ -303,7 +308,7 @@ function dfPelotonsView(n, i, e){
     <div class="tiles df-wide">${P.R.map(r => { const s = r.sid, x = dfX(n, s, i) || {}, cc = (x.c || [])[k] || {}, ref = dfVmaRef(n, s, i), sc = dfPelCourse(n, s, i, e, k), N = dfPelNote(n, s, i, e);
       return dfTile(s, `<span class="meta">${r.tv ? `<b>${r.off ? 'part +' + dfT(r.off) : 'part au top'}</b> · visé ${dfT(r.tv)}` : 'pas de VMA · au top'}${!cc.t ? ` · <span data-afw="${key}" data-off="${r.off}">${dfAfWait(c, el, r.off)}</span>` : ''}</span>
         <div class="btn-row df-jrow">${dfCtrBtn(n, i, e, k, s, cc)}</div>
-        ${sc && sc.R && sc.R.J.p === 'n' && sc.R.ok ? `<div class="df-nd"><span>Doublés :</span><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="-1">−</button><b>${cc.nd || 0}</b><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="1">+</button></div>` : ''}
+        ${sc && sc.R && sc.R.J.p === 'n' ? `<div class="df-nd"><span>Doublés :</span><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="-1">−</button><b>${cc.nd != null ? cc.nd : sc.R.pts}</b><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="1">+</button></div>` : ''}
         <div class="btn-row">${cc.t ? '' : `<button class="btn green df-fin" data-action="dfAfFin" data-sid="${s}" data-i="${i}" data-k="${k}" data-key="${key}" data-off="${r.off}" data-tv="${r.tv || ''}" ${c.run ? '' : 'disabled'}>🏁 Arrivée</button>`}
           <button class="btn small" data-action="dfCTms" data-sid="${s}" data-i="${i}" data-k="${k}">✎ ${cc.t ? 'Corriger' : 'Temps'}</button></div>
         <span class="meta">${sc && sc.R && sc.R.why ? `${esc(dfJokShort(sc.R.J))} : ${esc(sc.R.why)}<br>` : ''}${sc ? `${sc.pct == null ? '—' : fmtN(sc.pct, 0)} % VMA → ${sc.perf == null ? '—' : fmtN(sc.perf, 1)}/5 + contrat ${fmtN(sc.jp, 0)} = <b>${sc.tot == null ? '—' : fmtN(sc.tot, 1)}</b>` : ref ? dfPelTargets(ref.v, e.d) : ''}${N.note != null ? ` · cycle ${fmtN(N.note, 1)}/10 (${N.done}/${N.X} courses)` : ''}</span>${dfAbBtn(n, i, s)}`, { cls: x.ab ? 'abd' : '', right: cc.t ? `<b class="df-tm">${dfTs(cc.t)}</b>` : '' }); }).join('') || '<p class="muted">Aucun coureur dans cette série.</p>'}</div>
@@ -554,7 +559,7 @@ Object.assign(ACT, {
     dfSetX(n, d.sid, i, o => { o.c = o.c || []; o.c[k] = { ...(o.c[k] || {}), t: v }; if (v == null) delete o.c[k].t; }); rerender(); },
   dfJokOk: d => { const n = curLesson(); dfSetX(n, d.sid, +d.i, o => { const c = o.c[+d.k]; c.ok = c.ok === (d.v === '1') ? null : d.v === '1'; }); rerender(); },
   dfJokCyc: d => { const n = curLesson(); dfSetX(n, d.sid, +d.i, o => { const c = o.c[+d.k]; c.ok = c.ok == null ? true : c.ok === true ? false : null; }); const y = scrollY; rerender(); scrollTo(0, y); },   // à valider → atteint → pas atteint
-  dfNd: d => { const n = curLesson(); dfSetX(n, d.sid, +d.i, o => { const c = o.c[+d.k]; c.nd = Math.max(0, (c.nd || 0) + +d.d); }); rerender(); },
+  dfNd: d => { const n = curLesson(), i = +d.i, k = +d.k, R = dfCtrRes(n, d.sid, i, dfEx(n, i), k), b = R ? R.pts : 0; dfSetX(n, d.sid, i, o => { const c = o.c[k]; c.nd = Math.max(0, (c.nd != null ? c.nd : b) + +d.d); }); rerender(); },
   dfCell: d => { const n = curLesson(), s = +d.s, k = +d.k; dfSetX(n, d.sid, +d.i, o => { o.r = o.r || []; const row = o.r[s] = o.r[s] || []; const v = row[k]; row[k] = v == null ? 2 : v === 2 ? 1 : v === 1 ? 0 : null; });
     if (dfEx(n, +d.i).pil === 'rep' && ((dfX(n, d.sid, +d.i).r || [])[s] || [])[k] === 2) { UI.dfPk = `s${s}r${k}`; }
     rerender(); },

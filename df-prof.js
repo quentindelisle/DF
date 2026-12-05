@@ -131,7 +131,7 @@ function dfJokCard(){
     <div class="form-row"><span><b>Nombre de courses à réaliser sur le cycle</b><br><small class="muted">Note /10 = somme des notes de course ÷ ce nombre. Une course non courue compte 0. ${auto} course${auto > 1 ? 's' : ''} programmée${auto > 1 ? 's' : ''}${S.params && S.params.pelX ? '' : ' (valeur utilisée)'}.</small></span>${dfStepper('dfPelXs', '', X + ' course' + (X > 1 ? 's' : ''))}</div>
     <p class="muted">Chaque élève ne peut prendre un contrat qu'une seule fois sur le cycle. 🤖 = validé par l'appli à partir des départs et des arrivées ; 👀 = validé par l'observateur. Vous pouvez toujours corriger en touchant le contrat sur la tuile.</p>
     ${dfJokAll().map((j, k) => `<div class="form-row"><span><b>${esc(j.l)}</b> · ${dfJokPts(j)}<br><small class="muted">${dfJokHow(j)}</small></span><div class="btn-row">
-      ${dfStepper('dfJokP', `data-k="${k}"`, j.p + ' pts')}<button class="btn small" data-action="dfJokL" data-k="${k}">✎</button>
+      ${dfStepper('dfJokP', `data-k="${k}"`, j.p === 'n' ? 'max ' + (j.max || '—') : j.p + ' pts')}<button class="btn small" data-action="dfJokL" data-k="${k}">✎</button>
       <button class="btn small ${j.on !== false ? 'green' : ''}" data-action="dfJokOn" data-k="${k}">${j.on !== false ? '✓ Proposé' : 'Masqué'}</button><button class="btn small ghost" data-action="dfJokDel" data-k="${k}">🗑</button></div></div>`).join('')}
     <div class="btn-row"><button class="btn small primary" data-action="dfJokAdd">＋ Nouveau contrat</button><button class="btn small ghost" data-action="dfJokReset">↺ Contrats par défaut</button></div></details>`;
 }
@@ -475,7 +475,7 @@ Object.assign(ACT, {
     dfSaveP('✓ Proposition enregistrée'); },
   dfCclear: d => { const n = +d.n, i = +d.i, e = dfEditL(n).ex[i]; delete e.eq; delete e.parc; dfSaveP('Repli automatique'); },
   dfParcA: d => { const n = +d.n, i = +d.i, e = dfEditL(n).ex[i]; if (!e.eq) e.eq = dfTeams(n, i, e); e.parc = dfAttribParcours(n, i, e, d.m); dfSaveP('✓ Parcours attribués'); },
-  dfJokP: d => { S.params.ctr = dfClone(dfJokAll()); const j = S.params.ctr[+d.k]; j.p = Math.max(1, Math.min(20, j.p + +d.d)); dfSaveP(); },
+  dfJokP: d => { S.params.ctr = dfClone(dfJokAll()); const j = S.params.ctr[+d.k]; if (j.p === 'n') j.max = Math.max(1, Math.min(20, (j.max || 6) + +d.d)); else j.p = Math.max(1, Math.min(20, j.p + +d.d)); dfSaveP(); },
   dfJokOn: d => { S.params.ctr = dfClone(dfJokAll()); const j = S.params.ctr[+d.k]; j.on = j.on === false; dfSaveP(); },
   dfJokDel: async d => { if (!(await confirmBox('Supprimer ce contrat ?', esc(dfJokAll()[+d.k].l), 'Supprimer', true))) return; S.params.ctr = dfClone(dfJokAll()); S.params.ctr.splice(+d.k, 1); dfSaveP(); },
   dfJokL: async d => { const t = await textBox('Intitulé du contrat', dfJokAll()[+d.k].l); if (!t) return; S.params.ctr = dfClone(dfJokAll()); S.params.ctr[+d.k].l = t; dfSaveP(); },

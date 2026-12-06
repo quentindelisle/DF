@@ -341,6 +341,7 @@ const DF_VIEWS = {};      // t → { view(n, i, e), bind?(n, i, e) }
 const _dfRender = render;
 render = function(){
   dfPilTxApply();
+  const sg = document.getElementById('signature'); if (sg && sg.dataset.df !== '3') { sg.dataset.df = '3'; sg.innerHTML = '<span>by</span> <b>Quentin Delisle</b>'; }
   if (S && S.settings && S.settings.nbGroups > 1) S.settings.nbGroups = 1;      // groupes de la classe remplacés par les groupes de chaque exercice
   if (UI.view === 'dfx' && ROOT.role && S.students.length) {
     stopScan(); const n = curLesson(), i = UI.ex, e = dfEx(n, i);

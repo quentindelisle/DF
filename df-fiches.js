@@ -364,6 +364,11 @@ body.df-compact .df-exhead{display:none}.df-bhead .df-timer{margin:2px 0;padding
 .tile .check.half{color:#F59A1B}.pill.tgt{background:#FFF3E2;border-color:#F59A1B}.sc.tgt{outline-color:#F59A1B}.tag.inap{background:#FFF3E2;border-color:#F59A1B}.tile.att.inap{background:#FFF3E2;border-color:#F59A1B}
 .bl-col.enc{border-color:#F59A1B}.conseil{border-left-color:#F59A1B}.tag.rt{background:#F59A1B;border-color:#F59A1B}.rt-card,.warn-card{border-color:#F59A1B}.st-run{color:#1E6B4A}
 .df-pe{padding:2px 8px;min-height:0}.df-pe.mod{border-color:var(--orange);color:var(--orange)}.df-pilx .form-row span{flex:1}
+/* 3.0 · signature « by Quentin Delisle » en surépaisseur */
+#signature{right:12px;bottom:calc(10px + var(--safe-b));padding:5px 14px 6px;border:2px solid var(--navy);border-radius:999px;background:linear-gradient(180deg,#fff 0%,#EEF6F2 100%);color:var(--navy);
+  box-shadow:0 4px 0 #17378A,0 7px 12px rgba(10,22,51,.22);font-size:14px;line-height:1;letter-spacing:.2px}
+#signature span{font-style:italic;font-weight:700;color:#2C9468;margin-right:2px}
+#signature b{font-weight:900;font-size:15px;color:var(--navy);text-shadow:1px 1px 0 #9FD3BB,2px 2px 0 #5EBA92,3px 3px 0 rgba(23,55,138,.25)}
 .df-pd h2{margin:0 0 4px}.df-pd .tbl td,.df-pd .tbl th{font-size:13px;vertical-align:top}.df-pd-lv{display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;font-weight:800;padding:0 4px;margin:0 2px 2px 0}
 .df-pd-leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;margin:6px 0 10px;font-size:12px}.df-pd-leg ol{margin:2px 0 0;padding-left:18px}
 @media print{.df-pd p.muted{font-size:12px}.df-pd h2{font-size:20px}.df-pd .tbl{font-size:11px}.df-pd tr{break-inside:avoid}}

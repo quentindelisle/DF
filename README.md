@@ -129,3 +129,8 @@ Nouvelles situations à ajouter dans la Programmation des leçons (le cycle par 
 - 2.9.4 : deux contrats de plus pour la course en pelotons, validés par l'appli : 🎯 Le chasseur (+1 pt par coureur doublé, max 6 réglable) et 🏆 Je gagne ma série (7 pts). Un coureur « doublé » = parti avant moi et arrivé après moi : s'il me redouble ensuite, il ne compte pas.
 - 2.10.0 : page de la leçon (prof) allégée : « Structure de la leçon » réunit réglages et programme ; plus de « Réglages de la leçon », « Outils de la leçon », « Outils de séance », ni du bouton « Leçon par défaut » ; « Saisie (dépannage) » devient « Saisie manuelle » ; « Nombre de séries » devient « Nombre de groupes » (pelotons) ; textes d'aide inutiles retirés. Couleurs du site académique (bleu #204DB9, vert #5EBA92 / #2C9468), l'orange restant réservé aux alertes. Cadres plus compacts dans toute l'appli.
 - 2.10.1 : Préparer le cycle : onglet « Groupes » retiré, nouvel onglet « 🎯 Piliers » (forme de saisie + textes reformulables : nom, où se placer, 4 niveaux, 3 critères ; ↺ textes d'origine ; envoyés aux tablettes avec le QR). Paramètres du cycle allégés (sans le cadre d'aide, « Fonctions affichées » ni « Nouveau cycle »). Niveaux des piliers réécrits en observables simples. Fiche pelotons : conseils de Bilan positif et Remontada simplifiés.
+
+## Version 3.0.0
+- Passage en version 3.0 (toutes les nouveautés 2.9 et 2.10 : course poursuite et contrats, saisie des tours en demi-Cooper, page de leçon allégée, piliers reformulables, couleurs du site académique).
+- Nouvelle signature « by Quentin Delisle » en surépaisseur, en bas à droite.
+- Copie automatique GitHub → La Forge (n-eps/demifond) par le fichier .github/workflows/forge.yml.

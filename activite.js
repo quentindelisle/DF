@@ -13,7 +13,7 @@ window.APP_CONFIG = {
   author: 'Quentin Delisle',
   color: '#204DB9',                  // bleu du site académique
   accent: '#2C9468',                 // vert du site académique (assombri pour la lisibilité)
-  version: '2.10.0',
+  version: '2.10.1',
   url: '',
 
   mode: 'cycle',

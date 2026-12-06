@@ -18,7 +18,10 @@ PTABS.hub = { ico: PTABS.hub.ico, get n(){ return 'Leçon ' + curLesson(); } };
 PTABS.saisie = { ...PTABS.saisie, n:'Saisie manuelle' };
 /* menu enseignant du socle 1.5 : Préparer le cycle · Ma leçon (outils dans l'ordre du déroulement) · Suivi et bilans */
 PSECT.prep.tabs.splice(PSECT.prep.tabs.indexOf('lecons') + 1, 0, 'plan', 'vma');
-PSECT.prep.sub = 'Élèves · groupes · programmation des leçons · VMA · réglages';
+PTABS.pildef = { n:'Piliers', ico:'🎯' };
+PSECT.prep.tabs = PSECT.prep.tabs.filter(t => t !== 'groupes');
+PSECT.prep.tabs.splice(PSECT.prep.tabs.indexOf('lecons') + 1, 0, 'pildef');
+PSECT.prep.sub = 'Élèves · paramètres du cycle · piliers · programmation des leçons · VMA';
 PSECT.jour.tabs.splice(PSECT.jour.tabs.indexOf('lecon') + 1, 0, 'prog');
 PSECT.jour.tabs = PSECT.jour.tabs.filter(t => t !== 'lecon' && t !== 'outils');
 const _dfSubTabs = subTabs;
@@ -27,7 +30,7 @@ const _dfSectHeader = sectHeader;
 sectHeader = sec => _dfSectHeader(sec).replace(/<button class="btn small" data-action="tab" data-tab="hub">[\s\S]*?<\/button>/, '');
 PSECT.bilans.tabs.splice(0, 0, 'bilanDF', 'evalDF', 'pilprof');
 const _dfViewProf = viewProf;
-viewProf = () => { const f = { plan: dfProfPlan, prog: dfProfPlan, vma: dfProfVma, pilprof: dfProfPil, bilanDF: dfProfBilan, evalDF: dfProfEval }[UI.profTab];
+viewProf = () => { const f = { pildef: dfProfPilDef, plan: dfProfPlan, prog: dfProfPlan, vma: dfProfVma, pilprof: dfProfPil, bilanDF: dfProfBilan, evalDF: dfProfEval }[UI.profTab];
   return f ? sectHeader(sectOf(UI.profTab)) + f() : _dfViewProf(); };
 /* Ma leçon : Réglages → Programme de la leçon → Appel → … → Bilan (avec le bilan des exercices) */
 const _dfProfLecon = profLecon;
@@ -43,9 +46,20 @@ profFin = () => _dfProfFin().replace(/<p class="muted small">« Terminée » ser
 Object.assign(ACT, { dfPilDay: d => dfPilDay(+d.n || curLesson()), dfFinBil: () => { UI.bdL = curLesson(); go('prof', { profTab:'bilanDF' }); } });
 
 /* ---------- Paramètres du cycle : le plan remplace le nombre d'essais ---------- */
-profLecons = () => `<div class="card df-help"><b>⚙️ Paramètres du cycle</b> : à régler <b>en amont</b>, ils valent pour toutes les leçons (nombre de leçons, piste, fils suivis, forme des piliers, contrats). Ensuite, chaque leçon se prépare dans <button class="btn small" data-action="tab" data-tab="plan">🗺️ Programmation des leçons</button> : exercices, équipes, pilier observé, leçon en cours.</div>
-    <div class="card"><div class="btn-row spread"><h3 style="margin:0">Nombre de leçons du cycle</h3>${stepper('nbLessons', S.settings.nbLessons)}</div></div>
-    ${dfPisteCard()}` + frChoiceCard() + `${dfPilCfgCard()}${dfJokCard()}` + displayCard() + newCycleCard();
+profLecons = () => `<div class="card"><div class="btn-row spread"><h3 style="margin:0">Nombre de leçons du cycle</h3>${stepper('nbLessons', S.settings.nbLessons)}</div></div>
+    ${dfPisteCard()}` + frChoiceCard() + `${dfJokCard()}`;
+/* 🎯 Piliers : forme de saisie + textes reformulables */
+function dfProfPilDef(){
+  const T = (S.params && S.params.pilTx) || {}, ed = (id, w, k, txt, def) => `<button class="btn small ghost df-pe ${txt !== def ? 'mod' : ''}" data-action="dfPilTx" data-p="${id}" data-w="${w}" data-k="${k}" title="Reformuler">✎</button>`;
+  return dfPilCfgCard() + DF_PIL.map((p, i) => { const d = DF_PIL_DEF[i], o = T[p.id];
+    return `<div class="card df-pilx"><div class="btn-row spread"><h3 style="margin:0">${esc(p.n)} ${ed(p.id, 'n', 0, p.n, d.n)}</h3>${o ? `<button class="btn small ghost" data-action="dfPilTxReset" data-p="${p.id}">↺ Textes d'origine</button>` : ''}</div>
+      <p class="muted">📍 ${esc(p.ou)} ${ed(p.id, 'ou', 0, p.ou, d.ou)}</p>
+      <p><b>Niveaux observés</b> <small class="muted">(descriptif moteur)</small></p>
+      ${p.desc.map((x, k) => `<div class="form-row"><span><b>${x.v}.</b> ${esc(x.l)}</span>${ed(p.id, 'desc', k, x.l, d.desc[k].l)}</div>`).join('')}
+      <p><b>Critères</b> <small class="muted">(forme oui / non)</small></p>
+      ${p.crit.map((c, k) => `<div class="form-row"><span>${esc(c)}</span>${ed(p.id, 'crit', k, c, d.crit[k])}</div>`).join('')}</div>`; }).join('')
+    + `<p class="muted center">Les textes reformulés partent sur les tablettes avec le QR de la leçon.</p>`;
+}
 function dfPilCfgCard(){
   const L = { on:'Oui / non', ech:'Échelle 1 à 10', desc:'Descriptif moteur' };
   return `<div class="card"><h3>🎯 Piliers</h3><p class="muted">Forme de saisie de chaque pilier (observateurs et enseignant). Le ou les piliers observés se choisissent leçon par leçon dans la Programmation des leçons.</p>
@@ -493,6 +507,13 @@ Object.assign(ACT, {
     S.params.ctr = dfClone(dfJokAll()); S.params.ctr.push({ id: 'j' + rnd(4), l: t, p: Math.round(p), v: 'obs', on: true }); dfSaveP(); },
   dfPelXs: d => { S.params = S.params || {}; const v = Math.max(1, Math.min(30, dfPelX() + +d.d)); if (v === dfPelList().length) delete S.params.pelX; else S.params.pelX = v; dfSaveP(); },
   dfJokReset: async () => { if (!(await confirmBox('Revenir aux contrats par défaut ?', 'Vos thèmes ajoutés seront supprimés.', 'Revenir'))) return; delete S.params.ctr; dfSaveP(); },
+  dfPilTx: async d => { const p = DF_PIL.find(x => x.id === d.p), k = +d.k, cur = d.w === 'desc' ? p.desc[k].l : d.w === 'crit' ? p.crit[k] : p[d.w];
+    const t = await textBox(esc(d.w === 'desc' ? `${p.n} · niveau ${k + 1}` : d.w === 'crit' ? `${p.n} · critère ${k + 1}` : d.w === 'ou' ? `${p.n} · où se placer pour observer` : 'Nom du pilier'), cur); if (t == null) return;
+    S.params = S.params || {}; const T = S.params.pilTx = S.params.pilTx || {}, o = T[d.p] = T[d.p] || {}, v = t.trim(), i = DF_PIL.indexOf(p), def = DF_PIL_DEF[i];
+    if (d.w === 'desc' || d.w === 'crit') { o[d.w] = o[d.w] || []; o[d.w][k] = v && v !== (d.w === 'desc' ? def.desc[k].l : def.crit[k]) ? v : null; if (!o[d.w].some(Boolean)) delete o[d.w]; }
+    else { if (v && v !== def[d.w]) o[d.w] = v; else delete o[d.w]; }
+    if (!Object.keys(o).length) delete T[d.p]; dfSaveP(); },
+  dfPilTxReset: d => { if (S.params && S.params.pilTx) delete S.params.pilTx[d.p]; dfSaveP(); },
   dfPilMode: d => { S.params = S.params || {}; S.params.pilMode = { ...(S.params.pilMode || {}), [d.p]: d.m }; dfSaveP(); },
   dfPilL: d => { UI.pilL = +d.n; rerender(); },
   dfPilG: d => { UI.pilG = d.g === '' ? null : +d.g; rerender(); },

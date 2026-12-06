@@ -143,10 +143,10 @@ function dfFracSchema(n, i, e){
    FICHE COMPLÈTE · COURSE EN PELOTONS (course poursuite) avec les VMA de la classe
    ===================================================================== */
 const DF_CTR_TIP = {
-  bilan: 'Pars à ton allure, puis accélère dans la 2e moitié : chaque coureur doublé compte +1, chaque coureur qui te double compte −1. Il faut finir avec un total positif. Un coureur que tu doubles et qui te redouble ensuite ne compte pas.',
+  bilan: 'Chaque coureur doublé compte +1, chaque coureur qui te double compte −1. Il faut finir avec un total positif. Un coureur que tu doubles et qui te redouble ensuite ne compte pas.',
   chasse: '1 point pour chaque coureur que tu doubles (jusqu\'à 6). Attention : si un coureur que tu as doublé te redouble ensuite, il ne compte plus. Il faut rester devant jusqu\'à la ligne !',
   vict: 'Tu dois franchir la ligne en premier de ta série. Comme les départs sont décalés, il faut rattraper tous ceux partis avant toi… et résister à ceux partis après.',
-  remont: 'Garde des forces : c\'est dans le dernier tour que tu dois doubler au moins 3 coureurs. Ton observateur compte.',
+  remont: 'Dans le dernier tour, tu dois doubler au moins 3 coureurs. Ton observateur compte les coureurs doublés.',
   podium: 'Tu dois franchir la ligne dans les 3 premiers de ta série. Comme les départs sont décalés, tout le monde a sa chance.',
   pile: 'Ton temps visé est dans le tableau. Arrive à ± 2 s : 5 pts ; à ± 4 s : 2 pts. Une course de régularité, pas de vitesse.',
   prog: 'Ta vitesse (% de VMA) doit être meilleure qu\'à ta course précédente. Impossible à la toute première course.',
@@ -363,6 +363,7 @@ body.df-compact .df-exhead{display:none}.df-bhead .df-timer{margin:2px 0;padding
 .flow-next{margin:10px 0}.stabs{margin-bottom:8px}
 .tile .check.half{color:#F59A1B}.pill.tgt{background:#FFF3E2;border-color:#F59A1B}.sc.tgt{outline-color:#F59A1B}.tag.inap{background:#FFF3E2;border-color:#F59A1B}.tile.att.inap{background:#FFF3E2;border-color:#F59A1B}
 .bl-col.enc{border-color:#F59A1B}.conseil{border-left-color:#F59A1B}.tag.rt{background:#F59A1B;border-color:#F59A1B}.rt-card,.warn-card{border-color:#F59A1B}.st-run{color:#1E6B4A}
+.df-pe{padding:2px 8px;min-height:0}.df-pe.mod{border-color:var(--orange);color:var(--orange)}.df-pilx .form-row span{flex:1}
 .df-pd h2{margin:0 0 4px}.df-pd .tbl td,.df-pd .tbl th{font-size:13px;vertical-align:top}.df-pd-lv{display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;font-weight:800;padding:0 4px;margin:0 2px 2px 0}
 .df-pd-leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;margin:6px 0 10px;font-size:12px}.df-pd-leg ol{margin:2px 0 0;padding-left:18px}
 @media print{.df-pd p.muted{font-size:12px}.df-pd h2{font-size:20px}.df-pd .tbl{font-size:11px}.df-pd tr{break-inside:avoid}}

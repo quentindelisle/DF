@@ -190,20 +190,25 @@ function dfForme(n, sid){ const f = res(n, sid)?.v?.fo; if (f != null) return !!
 const DF_PIL = [
   { id:'foulee', n:'Foulée', mode:'desc', ou:'Sur le côté de la piste, quand le coureur passe devant toi.',
     crit:['Le pied se pose sous le corps, et pas loin devant ?', 'On entend peu le pied taper le sol ?', 'Le talon remonte derrière, vers les fesses ?'],
-    desc:[ { l:'Petits pas, les pieds traînent ou tapent fort', v:1 }, { l:'Le pied se pose loin devant, sur le talon : ça freine', v:2 }, { l:'Bonne foulée au début, elle se raccourcit quand il fatigue', v:3 }, { l:'Foulée légère et ample du début à la fin, le pied « griffe » le sol', v:4 } ] },
+    desc:[ { l:'Petits pas, les pieds traînent au sol', v:1 }, { l:'Le pied se pose loin devant, sur le talon : ça freine', v:2 }, { l:'Le genou avance bas, l\'amplitude reste insuffisante. Le pied tape le sol', v:3 }, { l:'Foulée légère et ample, genou haut et pied qui accélère', v:4 } ] },
   { id:'posture', n:'Posture verticale', mode:'desc', ou:'Sur le côté de la piste.',
     crit:['Le coureur est « grand », comme tiré vers le haut par un fil sur la tête ?', 'Les fesses restent sous le corps (il n\'est pas « assis ») ?', 'Les épaules sont basses et détendues, pas remontées vers les oreilles ?'],
-    desc:[ { l:'Assis : les fesses en arrière, le corps plié en deux', v:1 }, { l:'Penché en arrière, ou trop penché en avant', v:2 }, { l:'Grand au début, mais il se tasse à la fin', v:3 }, { l:'Grand et gainé du début à la fin', v:4 } ] },
+    desc:[ { l:'Assis : les fesses en arrière, le buste plié vers l\'avant', v:1 }, { l:'Le buste penche trop en arrière ou trop en avant', v:2 }, { l:'Buste droit, mais les épaules remontent vers les oreilles', v:3 }, { l:'Grand et gainé : tête, épaules et bassin alignés', v:4 } ] },
   { id:'bras', n:'Utilisation des bras', mode:'desc', ou:'De face ou de dos, pour voir si les bras croisent.',
     crit:['Les coudes sont pliés à peu près en angle droit (90°) ?', 'Les bras vont d\'avant en arrière, sans croiser devant le ventre ?', 'Les mains sont relâchées (pas de poings serrés) ?'],
-    desc:[ { l:'Bras ballants ou collés au corps, ils ne bougent presque pas', v:1 }, { l:'Bras qui croisent devant le ventre et font tourner les épaules', v:2 }, { l:'Bons bras au début, ils se crispent ou s\'arrêtent à la fin', v:3 }, { l:'Bras actifs et réguliers qui aident à avancer, même à la fin', v:4 } ] },
+    desc:[ { l:'Bras ballants ou collés au corps : ils ne bougent presque pas', v:1 }, { l:'Les bras croisent devant le ventre, les épaules tournent', v:2 }, { l:'Les bras vont d\'avant en arrière, mais coudes tendus ou poings serrés', v:3 }, { l:'Coudes pliés à 90°, bras d\'avant en arrière, mains relâchées', v:4 } ] },
   { id:'regard', n:'Regard devant', mode:'desc', ou:'De face, ou sur le côté au moment où il arrive vers toi.',
     crit:['Il regarde loin devant lui (environ 10 à 15 m), pas ses pieds ?', 'La tête est droite, dans l\'axe du corps ?', 'Le visage est détendu (pas de grimace, pas de mâchoire serrée) ?'],
-    desc:[ { l:'Il regarde ses pieds, la tête est baissée', v:1 }, { l:'La tête part en arrière ou bouge d\'un côté à l\'autre', v:2 }, { l:'Il regarde devant, mais grimace et se crispe à la fin', v:3 }, { l:'Regard loin devant, tête droite et visage détendu tout le temps', v:4 } ] },
+    desc:[ { l:'Regarde ses pieds, tête baissée', v:1 }, { l:'Regarde vers le haut, tête basculée en arrière', v:2 }, { l:'Regarde devant, en bas', v:3 }, { l:'Regard loin devant, tête droite', v:4 } ] },
   { id:'effort', n:'Gestion de l\'effort', mode:'desc', ou:'Près de la ligne de départ ou d\'arrivée, avec la tablette (cibles ✓ / ≈ / ✗).',
     crit:['Il ne part pas plus vite que sa cible sur la première répétition ?', 'Il garde la même allure de la première à la dernière répétition ?', 'À l\'arrivée, il peut dire une phrase courte, même s\'il est essoufflé ?'],
-    desc:[ { l:'Part beaucoup trop vite et s\'écroule (marche ou s\'arrête)', v:1 }, { l:'Ralentit nettement au milieu de l\'exercice', v:2 }, { l:'Tient presque tout, mais rate les dernières répétitions', v:3 }, { l:'Même allure du début à la fin, tout en restant sur sa cible', v:4 } ] },
+    desc:[ { l:'Part trop vite, puis marche ou s\'arrête', v:1 }, { l:'Ralentit nettement au milieu de l\'exercice', v:2 }, { l:'Effort régulier mais difficultés sur les dernières foulées', v:3 }, { l:'Même allure du début à la fin, sur sa cible', v:4 } ] },
 ];
+/* textes des piliers reformulés par l'enseignant (S.params.pilTx, envoyés aux tablettes avec le QR) */
+const DF_PIL_DEF = JSON.parse(JSON.stringify(DF_PIL));
+function dfPilTxApply(){ const T = (S && S.params && S.params.pilTx) || {};
+  DF_PIL.forEach((p, k) => { const d = DF_PIL_DEF[k], o = T[p.id] || {}; p.n = o.n || d.n; p.ou = o.ou || d.ou;
+    p.crit = d.crit.map((c, j) => (o.crit && o.crit[j]) || c); p.desc = d.desc.map((x, j) => ({ ...x, l: (o.desc && o.desc[j]) || x.l })); }); }
 const dfPilMode = p => (S.params && S.params.pilMode && S.params.pilMode[p.id]) || p.mode;
 /* score d'un pilier, de 0 à 1 */
 function dfPilScore(p, v){
@@ -335,6 +340,7 @@ setInterval(() => {
 const DF_VIEWS = {};      // t → { view(n, i, e), bind?(n, i, e) }
 const _dfRender = render;
 render = function(){
+  dfPilTxApply();
   if (S && S.settings && S.settings.nbGroups > 1) S.settings.nbGroups = 1;      // groupes de la classe remplacés par les groupes de chaque exercice
   if (UI.view === 'dfx' && ROOT.role && S.students.length) {
     stopScan(); const n = curLesson(), i = UI.ex, e = dfEx(n, i);

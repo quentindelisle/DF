@@ -11,9 +11,9 @@ window.APP_CONFIG = {
   short: 'Demi-fond',
   sub: 'CA1 · Demi-fond · performance auto-référencée',
   author: 'Quentin Delisle',
-  color: '#0B346E',                  // bleu marine de l'icône
-  accent: '#F7941D',                 // orange de l'anneau
-  version: '2.9.4',
+  color: '#204DB9',                  // bleu du site académique
+  accent: '#2C9468',                 // vert du site académique (assombri pour la lisibilité)
+  version: '2.10.0',
   url: '',
 
   mode: 'cycle',

@@ -354,6 +354,15 @@ tr.abd{opacity:.5}
 .df-bt .df-minus{position:absolute;left:auto;right:4px;bottom:4px;width:clamp(26px,calc(var(--bh) * .32),40px);height:clamp(26px,calc(var(--bh) * .32),40px);min-width:0;min-height:0;padding:0;border-radius:50%;border:2px solid var(--navy);background:#fff;font-size:18px;font-weight:900;line-height:1}
 body.df-compact .df-exhead{display:none}.df-bhead .df-timer{margin:2px 0;padding:6px 12px}.df-bhead .df-timer b{font-size:34px}.df-bhead .df-timer small{font-size:12px}.df-bhead .df-bhint{margin:2px 0;font-size:14px}.df-bhint .btn{padding:2px 8px;min-height:0}
 .df-bplots{margin:4px 0;padding:6px 8px}.df-bplots .df-pn{margin:0;display:flex;flex-wrap:wrap;gap:6px}.df-bplots .df-pnb{min-height:44px;padding:2px 10px;flex-direction:row;gap:6px;align-items:baseline}.df-bplots .btn-row{margin-top:6px;align-items:center}
+/* 2.10 · couleurs du site académique (bleu #204DB9, vert #5EBA92) et cadres plus compacts */
+:root{--bg:#F1F7F5;--orange-l:#E4F4EC;--blue-l:#E6EDFA}
+#topbar{border-bottom-color:#5EBA92}
+.card{padding:10px 14px;margin-bottom:10px}.card>:last-child{margin-bottom:0}.card p{margin:6px 0}.card h2,.card h3{margin:0 0 6px}
+.card.strong{background:linear-gradient(115deg,#E4F4EC 0%,#fff 55%)}
+.form-row{padding:6px 0}.hub{gap:10px}.hub-btn{min-height:92px;padding:8px 10px;gap:2px}.sect-btn{padding:10px 16px;margin-bottom:10px}
+.flow-next{margin:10px 0}.stabs{margin-bottom:8px}
+.tile .check.half{color:#F59A1B}.pill.tgt{background:#FFF3E2;border-color:#F59A1B}.sc.tgt{outline-color:#F59A1B}.tag.inap{background:#FFF3E2;border-color:#F59A1B}.tile.att.inap{background:#FFF3E2;border-color:#F59A1B}
+.bl-col.enc{border-color:#F59A1B}.conseil{border-left-color:#F59A1B}.tag.rt{background:#F59A1B;border-color:#F59A1B}.rt-card,.warn-card{border-color:#F59A1B}.st-run{color:#1E6B4A}
 .df-pd h2{margin:0 0 4px}.df-pd .tbl td,.df-pd .tbl th{font-size:13px;vertical-align:top}.df-pd-lv{display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;font-weight:800;padding:0 4px;margin:0 2px 2px 0}
 .df-pd-leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px;margin:6px 0 10px;font-size:12px}.df-pd-leg ol{margin:2px 0 0;padding-left:18px}
 @media print{.df-pd p.muted{font-size:12px}.df-pd h2{font-size:20px}.df-pd .tbl{font-size:11px}.df-pd tr{break-inside:avoid}}

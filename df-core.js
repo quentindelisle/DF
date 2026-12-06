@@ -297,7 +297,7 @@ function dfExSummary0(e){
   if (DF_TEST(e.t)) return dfProto(e) === 'vameval' ? `VAMEVAL · départ ${fmtN(e.v0 || 8, 1)} km/h, +0,5 km/h par minute · plots tous les ${fmtN(dfVamStep(), 1)} m` : `Demi-Cooper · 6 min · plots tous les ${fmtN(dfPlotStep(), 0)} m`;
   if (e.t === 'aventuriers') return `${dfBoardName(e)} · ${e.dur} min · ${e.taille === 3 ? 'trinômes' : 'binômes'} · ${e.nbParc} parcours · 1 tronçon = ${dfSegM(e)} m`;
   if (e.t === 'equipe') return `${e.dur} min · ${e.nbEq} équipes · ${e.tabs} tablette(s)`;
-  if (e.t === 'pelotons') return `${e.nb} × ${e.d} m · ${e.ns} séries · poursuite à ${e.pct || 110} %`;
+  if (e.t === 'pelotons') return `${e.nb} × ${e.d} m · ${e.ns} groupe${e.ns > 1 ? 's' : ''} · poursuite à ${e.pct || 110} %`;
   if (e.t === 'eval') return `${e.nb} × ${e.d} m · récup ${e.rec} min`;
   if (DF_FRAC(e.t)) return dfFracSummary(e);
   return '';

@@ -12,11 +12,19 @@ PTABS.vma = { n:'VMA des élèves', ico:'⚡' };
 PTABS.pilprof = { n:'Piliers (enseignant)', ico:'🎓' };
 PTABS.bilanDF = { n:'Bilan des exercices', ico:'🏃' };
 PTABS.evalDF = { n:'Évaluation', ico:'📝' };
-PTABS.prog = { n:'Programme de la leçon', ico:'🏃' };
+PTABS.prog = { n:'Structure de la leçon', ico:'🏗️' };
+/* Ma leçon (2.10) : « Structure de la leçon » réunit réglages et programme ; plus d'onglet « Outils de la leçon » ni « Outils de séance » */
+PTABS.hub = { ico: PTABS.hub.ico, get n(){ return 'Leçon ' + curLesson(); } };
+PTABS.saisie = { ...PTABS.saisie, n:'Saisie manuelle' };
 /* menu enseignant du socle 1.5 : Préparer le cycle · Ma leçon (outils dans l'ordre du déroulement) · Suivi et bilans */
 PSECT.prep.tabs.splice(PSECT.prep.tabs.indexOf('lecons') + 1, 0, 'plan', 'vma');
 PSECT.prep.sub = 'Élèves · groupes · programmation des leçons · VMA · réglages';
 PSECT.jour.tabs.splice(PSECT.jour.tabs.indexOf('lecon') + 1, 0, 'prog');
+PSECT.jour.tabs = PSECT.jour.tabs.filter(t => t !== 'lecon' && t !== 'outils');
+const _dfSubTabs = subTabs;
+subTabs = sec => _dfSubTabs(sec).replace(/<button class="stab[^"]*" data-action="tab" data-tab="hub">[\s\S]*?<\/button>/, '');
+const _dfSectHeader = sectHeader;
+sectHeader = sec => _dfSectHeader(sec).replace(/<button class="btn small" data-action="tab" data-tab="hub">[\s\S]*?<\/button>/, '');
 PSECT.bilans.tabs.splice(0, 0, 'bilanDF', 'evalDF', 'pilprof');
 const _dfViewProf = viewProf;
 viewProf = () => { const f = { plan: dfProfPlan, prog: dfProfPlan, vma: dfProfVma, pilprof: dfProfPil, bilanDF: dfProfBilan, evalDF: dfProfEval }[UI.profTab];
@@ -25,11 +33,13 @@ viewProf = () => { const f = { plan: dfProfPlan, prog: dfProfPlan, vma: dfProfVm
 const _dfProfLecon = profLecon;
 profLecon = () => _dfProfLecon().replace(flowNext('appel', '✅ Suivant : faire l\'appel'), flowNext('prog', '🏃 Suivant : programme de la leçon'));
 const _dfProfHub = profHub;
-profHub = () => { const n = curLesson(), E = dfExs(n);
-  const h = _dfProfHub(), b = `<button class="hub-btn" data-action="tab" data-tab="prog"><span class="ico">🏃</span><b>Programme de la leçon</b><small>${esc(dfLessonSummary(n))}</small></button>`, k = h.indexOf('</button>');
-  return k < 0 ? h.replace('<div class="hub">', '<div class="hub">' + b) : h.slice(0, k + 9) + b + h.slice(k + 9); };
+profHub = () => { const n = curLesson();
+  const rm = t => new RegExp(`<button class="hub-btn[^"]*" data-action="tab" data-tab="${t}">[\\s\\S]*?<\\/button>`);
+  const h = _dfProfHub().replace(rm('lecon'), '').replace(rm('outils'), '').replace('Saisie (dépannage)', 'Saisie manuelle');
+  const b = `<button class="hub-btn" data-action="tab" data-tab="prog"><span class="ico">🏗️</span><b>Structure de la leçon</b><small>${esc(dfLessonSummary(n))}${lesson(n).ev ? ' · 📝 évaluation' : ''}</small></button>`;
+  return h.replace('<div class="hub">', '<div class="hub">' + b); };
 const _dfProfFin = profFin;
-profFin = () => _dfProfFin().replace('<button class="btn small" data-action="tab" data-tab="recup">', `<button class="btn small" data-action="dfFinBil">🏃 Bilan des exercices</button><button class="btn small" data-action="dfPilDay">📄 Piliers du jour (PDF)</button><button class="btn small" data-action="tab" data-tab="recup">`);
+profFin = () => _dfProfFin().replace(/<p class="muted small">« Terminée » sert de repère[\s\S]*?<\/p>/, '').replace('<button class="btn small" data-action="tab" data-tab="recup">', `<button class="btn small" data-action="dfFinBil">🏃 Bilan des exercices</button><button class="btn small" data-action="dfPilDay">📄 Piliers du jour (PDF)</button><button class="btn small" data-action="tab" data-tab="recup">`);
 Object.assign(ACT, { dfPilDay: d => dfPilDay(+d.n || curLesson()), dfFinBil: () => { UI.bdL = curLesson(); go('prof', { profTab:'bilanDF' }); } });
 
 /* ---------- Paramètres du cycle : le plan remplace le nombre d'essais ---------- */
@@ -63,7 +73,7 @@ const DF_SCHEMA = {
   equipe:[ { k:'dur', l:'Durée', u:'min', min:4, max:40, st:1 }, { k:'nbEq', l:'Nombre d\'équipes', u:'', min:2, max:8, st:1 }, { k:'tabs', l:'Tablettes pour compter les tours', u:'', min:1, max:3, st:1 },
     { k:'form', l:'Constitution des équipes', opts:[['equi', 'Niveau : équipes équilibrées'], ['besoin', 'Groupes de besoin (piliers)'], ['proche', 'VMA proches'], ['alea', 'Aléatoire'], ['libre', 'À la main']] },
     { k:'pauses', l:'Noter les entrées / sorties de pause', bool:true } ],
-  pelotons:[ { k:'d', l:'Distance d\'une course', u:'m', min:200, max:1500, st:50 }, { k:'nb', l:'Courses par élève', u:'', min:1, max:6, st:1 }, { k:'ns', l:'Nombre de séries', u:'', min:1, max:8, st:1 }, { k:'rec', l:'Récupération entre courses', u:'min', min:1, max:15, st:1 },
+  pelotons:[ { k:'d', l:'Distance d\'une course', u:'m', min:200, max:1500, st:50 }, { k:'nb', l:'Courses par élève', u:'', min:1, max:6, st:1 }, { k:'ns', l:'Nombre de groupes', u:'', min:1, max:8, st:1 }, { k:'rec', l:'Récupération entre courses', u:'min', min:1, max:15, st:1 },
     { k:'pct', l:'Allure qui sert à calculer les départs (course poursuite)', u:'% VMA', def:110, min:80, max:130, st:5 } ],
   chrono:[ { k:'d', l:'Distance', u:'m', min:50, max:10000, st:50, edit:true }, { k:'nb', l:'Courses par élève', u:'', min:1, max:4, st:1 },
     { k:'dep', l:'Départ', def:'commun', opts:[['commun', '🏁 Départ commun'], ['af', '🏁 All finishers (arrivée tous ensemble)']] },
@@ -138,15 +148,15 @@ function dfJokCard(){
 function dfProfPlan(){ return dfProfPlan0() + (UI.profTab === 'prog' ? flowNext('appel', '✅ Suivant : faire l\'appel') : ''); }
 function dfProfPlan0(){
   const J = UI.profTab === 'prog', n = !J && UI.planL && UI.planL <= S.settings.nbLessons ? UI.planL : curLesson(), C = dfCyc(n), E = C.ex || [];
-  return `${J ? `<p class="muted">Exercices de la leçon ${n} et leurs réglages. Le programme de tout le cycle : ${PSECT.prep.ico} ${esc(PSECT.prep.t)} → 🗺️ Programmation des leçons.</p>` : `<div class="card df-help"><b>🗺️ Programmation des leçons</b> : uniquement ce qui est propre à chaque leçon (exercices et réglages, équipes, parcours, pilier observé, leçon en cours). Ce qui cadre tout le cycle (piste, fils, forme des piliers, contrats) se règle avant dans <button class="btn small" data-action="tab" data-tab="lecons">⚙️ Paramètres du cycle</button></div>
+  return `${J ? '' : `<div class="card df-help"><b>🗺️ Programmation des leçons</b> : uniquement ce qui est propre à chaque leçon (exercices et réglages, équipes, parcours, pilier observé, leçon en cours). Ce qui cadre tout le cycle (piste, fils, forme des piliers, contrats) se règle avant dans <button class="btn small" data-action="tab" data-tab="lecons">⚙️ Paramètres du cycle</button></div>
     <div class="card"><div class="btn-row spread"><div class="lchips"><b>Leçon</b>${Array.from({ length: S.settings.nbLessons }, (_, k) => k + 1).map(l => `<button class="chip ${l === n ? 'on' : ''}" data-action="dfPL" data-n="${l}">${l === curLesson() ? '▶ ' : ''}${l} ${dfExs(l).map(e => DFX[e.t].ico).join('')}</button>`).join('')}</div>
       <div class="btn-row"><button class="btn small" data-action="dfCycPrint">🖨 Fiche du cycle</button></div></div>
       <p class="muted">▶ = leçon en cours (celle envoyée par le QR). Chaque leçon contient 1 à 4 exercices. <b>Renvoyez le QR de la leçon</b> après une modification.</p></div>`}
     <div class="card strong"><div class="btn-row spread"><h3 style="margin:0">Leçon ${n} · ${esc(lesson(n).title || C.title || '—')}</h3>
-      <div class="btn-row"><button class="btn small" data-action="dfLTitle" data-n="${n}">✎ Titre</button>${S.params && S.params.cyc && S.params.cyc[n] ? `<button class="btn small ghost" data-action="dfLReset" data-n="${n}">↺ Leçon par défaut</button>` : ''}</div></div>
-      <div class="form-row"><span>Leçon en cours (envoyée par le QR)</span>${n === curLesson() ? '<b>✓ Oui</b>' : `<button class="btn small" data-action="setLesson" data-n="${n}">▶ En faire la leçon en cours</button>`}</div>
+      <div class="btn-row"><button class="btn small" data-action="dfLTitle" data-n="${n}">✎ Titre</button></div></div>
+      ${J ? '' : `<div class="form-row"><span>Leçon en cours (envoyée par le QR)</span>${n === curLesson() ? '<b>✓ Oui</b>' : `<button class="btn small" data-action="setLesson" data-n="${n}">▶ En faire la leçon en cours</button>`}</div>`}
       <div class="form-row"><span>Leçon d'évaluation</span><button class="btn small ${lesson(n).ev ? 'green' : ''}" data-action="dfLEv" data-n="${n}">${lesson(n).ev ? '✓ Oui' : 'Non'}</button></div>
-      <div class="form-row"><span>🎯 Pilier(s) observé(s) pendant la leçon<br><small class="muted">les observateurs ne notent que ceux-là</small></span><div class="choices">${DF_PIL.map(p => { const on_ = dfLessonPil(n).includes(p.id);
+      <div class="form-row"><span>🎯 Pilier(s) observé(s) pendant la leçon</span><div class="choices">${DF_PIL.map(p => { const on_ = dfLessonPil(n).includes(p.id);
         return `<button class="ch ${on_ ? 'on' : ''}" data-action="dfLPil" data-n="${n}" data-p="${p.id}" ${on_ ? 'style="background:var(--orange);border-color:var(--orange);color:#fff"' : ''}>${esc(p.n)}</button>`; }).join('')}<button class="ch ${dfLessonPil(n).length ? '' : 'on'}" data-action="dfLPil" data-n="${n}" data-p="" ${dfLessonPil(n).length ? '' : 'style="background:var(--navy);border-color:var(--navy);color:#fff"'}>Aucun pilier</button></div></div>
       ${dfLessonPil(n).length ? '' : '<p class="muted">Aucun pilier dans cette leçon : pas d\'observation, et la leçon ne compte ni pour le fil bleu ni pour la partie « observateur » du fil rouge.</p>'}</div>
     ${E.map((e, i) => `<div class="card df-excard" style="--xc:${DFX[e.t].c}"><div class="btn-row spread"><h3 style="margin:0">${DFX[e.t].ico} ${i + 1}. ${esc(DFX[e.t].n)}</h3>

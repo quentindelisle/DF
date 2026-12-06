@@ -1,0 +1,24 @@
+# Copie automatique du dépôt GitHub vers La Forge des communs numériques éducatifs
+# À chaque push sur la branche main de GitHub, le dépôt est envoyé sur
+# https://forge.apps.education.fr/n-eps/demifond ; La Forge met ensuite l'appli en ligne
+# (fichier .gitlab-ci.yml) sur https://n-eps.forge.apps.education.fr/demifond/
+# Prérequis : un secret FORGE_TOKEN dans GitHub (Settings → Secrets and variables → Actions),
+# contenant un jeton La Forge avec le droit write_repository.
+name: Copie vers La Forge
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Envoi vers La Forge
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
+        run: git push "https://oauth2:${FORGE_TOKEN}@forge.apps.education.fr/n-eps/demifond.git" HEAD:main

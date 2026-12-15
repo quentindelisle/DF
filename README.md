@@ -134,3 +134,4 @@ Nouvelles situations à ajouter dans la Programmation des leçons (le cycle par 
 - Passage en version 3.0 (toutes les nouveautés 2.9 et 2.10 : course poursuite et contrats, saisie des tours en demi-Cooper, page de leçon allégée, piliers reformulables, couleurs du site académique).
 - Nouvelle signature « by Quentin Delisle » en surépaisseur, en bas à droite.
 - Copie automatique GitHub → La Forge (n-eps/demifond) par le fichier .github/workflows/forge.yml.
+- 3.1.0 : arrivées (course chronométrée, All finishers, évaluation 3 × 500 m, course en pelotons) : grandes tuiles avec le prénom en gros ; toucher la tuile = arrivée (le temps de l'élève s'arrête), retoucher = il repart ; appui long = modifier le temps ou noter l'abandon (plus de bouton Abandon). Tablette élève, évaluation : seulement l'observation des piliers, course par course (pas de saisie des temps) ; les piliers de l'évaluation sont notés pour chaque course.

@@ -78,8 +78,19 @@ const dfBatsSync = o => { if (o.pq != null) o.pn = (o.laps || []).length * dfBat
 function dfFitAll(){ const G = document.querySelectorAll('.df-fit'); document.body.classList.toggle('df-compact', !!document.querySelector('.df-btiles'));
   G.forEach(g => { const top = g.getBoundingClientRect().top; let h = Math.max(240, innerHeight - top - 8); g.style.height = h + 'px';
     const after = document.documentElement.scrollHeight - (g.getBoundingClientRect().bottom + scrollY); if (after > 0 && after < 120) h = Math.max(240, h - after);   // marge du bas seulement (pas un panneau placé dessous)
-    g.style.height = h + 'px'; const r = +g.dataset.rows || 1; g.style.setProperty('--bh', Math.round((h - 8 * (r - 1)) / r) + 'px'); }); }
+    const r = +g.dataset.rows || 1, bh = Math.round((h - 8 * (r - 1)) / r), mn = g.classList.contains('df-arr') ? 88 : 0;
+    if (bh < mn) { g.style.height = 'auto'; g.style.setProperty('--bh', mn + 'px'); } else { g.style.height = h + 'px'; g.style.setProperty('--bh', bh + 'px'); } }); }
 addEventListener('resize', dfFitAll);
+/* appui long (data-lp) : ouvre l'action indiquée au lieu du toucher simple */
+(() => { let tm = null, sx = 0, sy = 0; const clr = () => { if (tm) { clearTimeout(tm); tm = null; } };
+  document.addEventListener('pointerdown', ev => { const t = ev.target.closest && ev.target.closest('[data-lp]'); if (!t) return; const b = ev.target.closest('button'); if (b && b !== t) return;
+    sx = ev.clientX; sy = ev.clientY; clr(); t.classList.add('df-lpgo');
+    tm = setTimeout(() => { tm = null; t.classList.remove('df-lpgo'); UI._lpAt = Date.now(); if (navigator.vibrate) navigator.vibrate(30); const f = ACT[t.dataset.lp]; if (f) f({ ...t.dataset }, t); }, 600); }, true);
+  ['pointerup', 'pointercancel'].forEach(nm => document.addEventListener(nm, () => { clr(); document.querySelectorAll('.df-lpgo').forEach(x => x.classList.remove('df-lpgo')); }, true));
+  document.addEventListener('pointermove', ev => { if (tm && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 14) { clr(); document.querySelectorAll('.df-lpgo').forEach(x => x.classList.remove('df-lpgo')); } }, true);
+  document.addEventListener('click', ev => { if (UI._lpAt && Date.now() - UI._lpAt < 900) { UI._lpAt = 0; ev.preventDefault(); ev.stopPropagation(); } }, true);
+  document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('[data-lp]')) ev.preventDefault(); });
+})();
 new MutationObserver(() => requestAnimationFrame(dfFitAll)).observe(document.documentElement, { childList: true, subtree: true });
 /* ---------- VAMEVAL ---------- */
 const DF_VAMN = 30;                                                     // paliers prévus (8 → 22,5 km/h)
@@ -301,17 +312,15 @@ function dfPelotonsView(n, i, e){
   return `<div class="filters"><b>Série :</b>${Array.from({ length: ns }, (_, s) => `<button class="chip ${s === ser ? 'on' : ''}" data-action="dfSer" data-s="${s}"><span class="dot" style="background:${dfTeamCol(s).c}"></span>${esc(dfTeamCol(s).n)}</button>`).join('')}</div>
     <div class="filters"><b>Course :</b>${Array.from({ length: e.nb }, (_, q) => `<button class="chip ${q === k ? 'on' : ''}" data-action="dfK" data-k="${q}">${q + 1}</button>`).join('')}</div>
     <div class="card df-af"><div class="btn-row spread"><h3 style="margin:0 0 6px">🐇 Course poursuite · ${fmtN(e.d, 0)} m · départs calculés à ${pct} % de VMA</h3>${dfVoiceBtn()}</div>
-      <p class="muted" style="margin:0">Les moins rapides partent les premiers : si chacun court à ${pct} % de sa VMA, tout le monde arrive ensemble. Pour gagner des places, il faut courir plus vite que prévu. Choisissez les contrats avant le départ ; la tablette annonce « Léa et Tom, dans 10 secondes » puis siffle chaque départ. Touchez 🏁 à l'arrivée.</p>
+      <p class="muted" style="margin:0">Les moins rapides partent les premiers : si chacun court à ${pct} % de sa VMA, tout le monde arrive ensemble. Pour gagner des places, il faut courir plus vite que prévu. Choisissez les contrats avant le départ ; la tablette annonce « Léa et Tom, dans 10 secondes » puis siffle chaque départ.</p>
       ${noV.length ? `<p class="warn-card card" style="margin:8px 0 0">⚠️ Sans VMA (départ au top, sans temps visé) : ${noV.map(r => esc(nameOf(r.sid))).join(', ')}</p>` : ''}</div>
     ${dfChrHTML(key)}<div class="df-afnext" data-afnext="${key}">${dfAfNextTxt(c, el)}</div>
     <div class="btn-row"><button class="btn small" data-action="dfAfSay" data-key="${key}">📣 Annoncer l'ordre des départs</button></div>
-    <div class="tiles df-wide">${P.R.map(r => { const s = r.sid, x = dfX(n, s, i) || {}, cc = (x.c || [])[k] || {}, ref = dfVmaRef(n, s, i), sc = dfPelCourse(n, s, i, e, k), N = dfPelNote(n, s, i, e);
-      return dfTile(s, `<span class="meta">${r.tv ? `<b>${r.off ? 'part +' + dfT(r.off) : 'part au top'}</b> · visé ${dfT(r.tv)}` : 'pas de VMA · au top'}${!cc.t ? ` · <span data-afw="${key}" data-off="${r.off}">${dfAfWait(c, el, r.off)}</span>` : ''}</span>
-        <div class="btn-row df-jrow">${dfCtrBtn(n, i, e, k, s, cc)}</div>
-        ${sc && sc.R && sc.R.J.p === 'n' ? `<div class="df-nd"><span>Doublés :</span><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="-1">−</button><b>${cc.nd != null ? cc.nd : sc.R.pts}</b><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="1">+</button></div>` : ''}
-        <div class="btn-row">${cc.t ? '' : `<button class="btn green df-fin" data-action="dfAfFin" data-sid="${s}" data-i="${i}" data-k="${k}" data-key="${key}" data-off="${r.off}" data-tv="${r.tv || ''}" ${c.run ? '' : 'disabled'}>🏁 Arrivée</button>`}
-          <button class="btn small" data-action="dfCTms" data-sid="${s}" data-i="${i}" data-k="${k}">✎ ${cc.t ? 'Corriger' : 'Temps'}</button></div>
-        <span class="meta">${sc && sc.R && sc.R.why ? `${esc(dfJokShort(sc.R.J))} : ${esc(sc.R.why)}<br>` : ''}${sc ? `${sc.pct == null ? '—' : fmtN(sc.pct, 0)} % VMA → ${sc.perf == null ? '—' : fmtN(sc.perf, 1)}/5 + contrat ${fmtN(sc.jp, 0)} = <b>${sc.tot == null ? '—' : fmtN(sc.tot, 1)}</b>` : ref ? dfPelTargets(ref.v, e.d) : ''}${N.note != null ? ` · cycle ${fmtN(N.note, 1)}/10 (${N.done}/${N.X} courses)` : ''}</span>${dfAbBtn(n, i, s)}`, { cls: x.ab ? 'abd' : '', right: cc.t ? `<b class="df-tm">${dfTs(cc.t)}</b>` : '' }); }).join('') || '<p class="muted">Aucun coureur dans cette série.</p>'}</div>
+    ${P.R.length ? dfArrGrid(n, i, k, key, 'dfAfFin', P.R.map(r => { const s = r.sid, x = dfX(n, s, i) || {}, cc = (x.c || [])[k] || {}, ref = dfVmaRef(n, s, i), sc = dfPelCourse(n, s, i, e, k);
+      return { sid: s, off: r.off, tv: r.tv,
+        meta: cc.t ? (sc ? `${sc.pct == null ? '—' : fmtN(sc.pct, 0)} % VMA → ${sc.perf == null ? '—' : fmtN(sc.perf, 1)} + contrat ${fmtN(sc.jp, 0)} = <b>${sc.tot == null ? '—' : fmtN(sc.tot, 1)}</b>` : '')
+          : `${r.tv ? `<b>${r.off ? '+' + dfT(r.off) : 'au top'}</b> · visé ${dfT(r.tv)}` : 'pas de VMA · au top'} · <span data-afw="${key}" data-off="${r.off}">${dfAfWait(c, el, r.off)}</span>`,
+        extra: `<div class="btn-row df-jrow">${dfCtrBtn(n, i, e, k, s, cc)}</div>${sc && sc.R && sc.R.J.p === 'n' ? `<div class="df-nd"><span>Doublés :</span><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="-1">−</button><b>${cc.nd != null ? cc.nd : sc.R.pts}</b><button class="cbtn" data-action="dfNd" data-sid="${s}" data-i="${i}" data-k="${k}" data-d="1">+</button></div>` : ''}` }; })) : '<p class="muted">Aucun coureur dans cette série.</p>'}
     ${G.length ? `<div class="card"><h3 style="margin:0 0 6px">🏁 Ordre d'arrivée</h3><ol class="df-afarr">${G.map(g => { const r = P.R.find(q => q.sid === g.sid) || {}; return `<li>${band(g.sid)}<b>${esc(nameOf(g.sid))}</b> · ${dfMSs(g.t)}${r.tv ? ` · <b style="color:${dfAfCol(dfAfEcart(g.t, r.tv))}">${dfSgn(g.t - r.tv)} s</b>` : ''}</li>`; }).join('')}</ol></div>` : ''}`;
 }
 DF_VIEWS.pelotons = { view: dfPelotonsView };
@@ -388,11 +397,11 @@ DF_LINE.fc = DF_LINE.fl = (n, sid, i, e) => { const x = dfX(n, sid, i); if (!x) 
 
 /* Piliers d'un coureur (observateur), pour un exercice */
 function dfPilModal(n, sid, i){
-  const e = dfEx(n, i), x = dfX(n, sid, i) || {}, keys = e.pil === 'rep' ? (() => { const a = []; for (let s = 0; s < (e.series || 1); s++) dfReps(e).forEach((_, k) => a.push(`s${s}r${k}`)); return a; })() : e.pil === 'serie' ? Array.from({ length: e.series || 1 }, (_, s) => `s${s}`) : ['fin'];
+  const e = dfEx(n, i), x = dfX(n, sid, i) || {}, keys = e.t === 'eval' ? [...Array.from({ length: e.nb || 1 }, (_, q) => 'c' + q), ...((x.pil || {}).fin ? ['fin'] : [])] : e.pil === 'rep' ? (() => { const a = []; for (let s = 0; s < (e.series || 1); s++) dfReps(e).forEach((_, k) => a.push(`s${s}r${k}`)); return a; })() : e.pil === 'serie' ? Array.from({ length: e.series || 1 }, (_, s) => `s${s}`) : ['fin'];
   const key = UI.dfPk && keys.includes(UI.dfPk) ? UI.dfPk : keys[0], o = (x.pil || {})[key] || {};
   const mates = sortedStudents().filter(s => s.id !== sid && dfPresent(n, s.id));
   const m = modal(`<h2>👀 Piliers de ${esc(nameOf(sid))}</h2>
-    ${keys.length > 1 ? `<div class="lchips"><b>Passage</b>${keys.map(k => `<button class="chip ${k === key ? 'on' : ''}" data-pk="${k}">${k.replace(/^s(\d+)$/, (z, a) => 'Fin de la série ' + (+a + 1)).replace(/s(\d+)r(\d+)/, (z, a, b) => (e.series > 1 ? 'S' + (+a + 1) + '·' : '') + (+b + 1))}</button>`).join('')}</div>` : ''}
+    ${keys.length > 1 ? `<div class="lchips"><b>Passage</b>${keys.map(k => `<button class="chip ${k === key ? 'on' : ''}" data-pk="${k}">${k.replace(/^s(\d+)$/, (z, a) => 'Fin de la série ' + (+a + 1)).replace(/s(\d+)r(\d+)/, (z, a, b) => (e.series > 1 ? 'S' + (+a + 1) + '·' : '') + (+b + 1)).replace(/^c(\d+)$/, (z, a) => 'Course ' + (+a + 1)).replace(/^fin$/, 'Ensemble')}</button>`).join('')}</div>` : ''}
     <div class="lchips"><b>Observateur</b>${mates.map(s => `<button class="chip ${o.by === s.id ? 'on' : ''}" data-by="${s.id}">${esc(nameOf(s.id))}</button>`).join('')}</div>
     <p class="muted">🎯 Pilier${dfLessonPil(n).length > 1 ? 's' : ''} de la leçon : <b>${esc(dfPilNames(dfLessonPil(n)))}</b></p>
     ${dfPilForm(o, 'dfPilSet', `data-sid="${sid}" data-i="${i}" data-key="${key}"`, dfLessonPil(n))}
@@ -400,6 +409,21 @@ function dfPilModal(n, sid, i){
   m.querySelector('[data-x]').onclick = () => { closeModal(); rerender(); };
   m.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { UI.dfPk = b.dataset.pk; dfPilModal(n, sid, i); });
   m.querySelectorAll('[data-by]').forEach(b => b.onclick = () => { dfSetX(n, sid, i, X => { X.pil = X.pil || {}; const P = X.pil[key] = X.pil[key] || {}; P.by = P.by === b.dataset.by ? null : b.dataset.by; }); dfPilModal(n, sid, i); });
+}
+
+/* =====================================================================
+   GRILLE D'ARRIVÉE (3.1) : grandes tuiles, prénom en gros.
+   Toucher la tuile = arrivée (le temps de l'élève s'arrête) · retoucher = il repart.
+   Appui long = modifier le temps ou noter l'abandon.
+   ===================================================================== */
+function dfArrGrid(n, i, k, key, fin, rows){
+  const nb = rows.length, cols = nb <= 8 ? 4 : nb <= 15 ? 5 : nb <= 30 ? 6 : nb <= 42 ? 7 : 8, rws = Math.max(1, Math.ceil(nb / cols));
+  return `<p class="muted df-arrhelp">👆 <b>Touchez la tuile</b> quand l'élève passe la ligne : son temps s'arrête. Retouchez : il repart. <b>Appui long</b> : modifier le temps ou abandon.</p>
+    <div class="df-btiles df-arr df-fit" data-rows="${rws}" style="grid-template-columns:repeat(${cols},1fr)">${rows.map(r => { const x = dfX(n, r.sid, i) || {}, cc = (x.c || [])[k] || {};
+      return dfTile(r.sid, `<span class="meta">${x.ab ? '<b class="down">🚩 Abandon</b>' : r.meta || ''}</span>${r.extra || ''}`, {
+        right: cc.t ? `<b class="df-tm df-bl" style="${r.col ? 'color:' + r.col : ''}">${dfTs(cc.t)}</b>` : '',
+        cls: `df-bt ${cc.t ? 'df-arrd' : ''} ${x.ab ? 'abd' : ''}`,
+        attrs: `data-action="dfArr" data-lp="dfArrMenu" data-fin="${fin}" data-sid="${r.sid}" data-i="${i}" data-k="${k}" data-key="${key}" data-off="${r.off || 0}" data-tv="${r.tv || ''}"` }); }).join('')}</div>`;
 }
 
 /* =====================================================================
@@ -416,15 +440,19 @@ function dfEvScore(n, sid, i, e){
   return { t, pts, reg, ref, total: done ? pts.reduce((a, b) => a + b, 0) * (3 * 3 / (3 * e.nb)) + reg : null };
 }
 function dfEvalView(n, i, e){
-  const k = UI.dfK != null && UI.dfK < e.nb ? UI.dfK : 0, g = dfSelG(n, i), key = `e${n}-${i}-${g ?? 'all'}-${k}`, c = dfChr(key);
-  const list = dfExList(n, i, e);
-  return `${dfGrpChips(n, i, e)}<div class="filters"><b>Course :</b>${Array.from({ length: e.nb }, (_, q) => `<button class="chip ${q === k ? 'on' : ''}" data-action="dfK" data-k="${q}">${q + 1}</button>`).join('')}</div>
-    <p class="muted">Chaque course : 3 pts selon le % de VMA (≥ 110 % = 3 · 105 % = 2,5 · 100 % = 2 · 95 % = 1,5 · 90 % = 1 · 85 % = 0,5). Régularité /3 : −0,5 par tranche de 4 s d'écart entre deux courses.</p>
-    ${dfChrHTML(key)}<div class="tiles df-wide">${list.map(s => { const x = dfX(n, s.id, i) || {}, cc = (x.c || [])[k] || {}, Sc = dfEvScore(n, s.id, i, e) || {}, ref = dfVmaRef(n, s.id, i), np = Object.keys(x.pil || {}).length;
-      return dfTile(s.id, `<span class="meta">${ref ? `VMA ${fmtN(ref.v, 1)} · 3 pts : ${dfT(dfTime(e.d, ref.v, 110))} · 2 pts : ${dfT(dfTime(e.d, ref.v, 100))} · 1 pt : ${dfT(dfTime(e.d, ref.v, 90))}` : 'pas de VMA'}</span>
-        <div class="btn-row">${cc.t ? `<button class="btn small" data-action="dfCT" data-sid="${s.id}" data-i="${i}" data-k="${k}">⏱ ${dfTc(cc.t)}</button>` : `<button class="btn green df-fin" data-action="dfFin" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-key="${key}" ${c.run ? '' : 'disabled'}>🏁 Arrivée</button>`}
-          ${dfObsOn(n, e) ? `<button class="btn small ${np ? 'green' : ''}" data-action="dfPilOpen" data-sid="${s.id}" data-i="${i}">👀 Piliers</button>` : ''}</div>
-        <span class="meta">${(Sc.t || []).map((t, q) => `C${q + 1} ${t ? dfT(t) + ' → ' + fmtN(Sc.pts[q], 1) : '—'}`).join(' · ')}${Sc.reg != null ? ` · régularité ${fmtN(Sc.reg, 1)}/3` : ''}${Sc.total != null ? ` · <b>${fmtN(Sc.total, 2)}/12</b>` : ''}</span>${dfAbBtn(n, i, s.id)}`, { cls: x.ab ? 'abd' : '' }); }).join('')}</div>`;
+  const k = UI.dfK != null && UI.dfK < e.nb ? UI.dfK : 0, g = dfSelG(n, i), key = `e${n}-${i}-${g ?? 'all'}-${k}`, list = dfExList(n, i, e), obs = dfObsOn(n, e);
+  const head = `${dfGrpChips(n, i, e)}<div class="filters"><b>Course :</b>${Array.from({ length: e.nb }, (_, q) => `<button class="chip ${q === k ? 'on' : ''}" data-action="dfK" data-k="${q}">${q + 1}</button>`).join('')}</div>`;
+  if (!isProf()) {   // tablette élève : seulement l'observation des piliers, course par course (pas de saisie des temps)
+    if (!obs) return head + '<p class="card muted">Pas d\'observation des piliers dans cette évaluation.</p>';
+    return `${head}<p class="muted df-arrhelp"><b>Course ${k + 1}</b> · touchez le coureur que vous observez pour noter ses piliers.</p>
+      <div class="df-btiles df-arr df-fit" data-rows="${Math.ceil(list.length / (list.length <= 15 ? 5 : 6)) || 1}" style="grid-template-columns:repeat(${list.length <= 8 ? 4 : list.length <= 15 ? 5 : 6},1fr)">${list.map(s_ => { const x = dfX(n, s_.id, i) || {}, ok = !!((x.pil || {})['c' + k] && dfPilMean(x.pil['c' + k]) != null);
+        return dfTile(s_.id, `<span class="meta">${ok ? '✅ piliers notés' : '👀 à observer'}</span>`, { cls: `df-bt ${ok ? 'df-arrd' : ''}`, attrs: `data-action="dfPilOpen" data-sid="${s_.id}" data-i="${i}" data-pk="c${k}"` }); }).join('')}</div>`;
+  }
+  return `${head}<p class="muted">Chaque course : 3 pts selon le % de VMA (≥ 110 % = 3 · 105 % = 2,5 · 100 % = 2 · 95 % = 1,5 · 90 % = 1 · 85 % = 0,5). Régularité /3 : −0,5 par tranche de 4 s d'écart entre deux courses.</p>
+    ${dfChrHTML(key)}${dfArrGrid(n, i, k, key, 'dfFin', list.map(s_ => { const x = dfX(n, s_.id, i) || {}, cc = (x.c || [])[k] || {}, Sc = dfEvScore(n, s_.id, i, e) || {}, ref = dfVmaRef(n, s_.id, i), np = !!((x.pil || {})['c' + k]);
+      return { sid: s_.id,
+        meta: cc.t && Sc.pts && Sc.pts[k] != null ? `${fmtN(dfPctOf(e.d, cc.t, ref.v), 0)} % VMA → <b>${fmtN(Sc.pts[k], 1)} pt${Sc.pts[k] > 1 ? 's' : ''}</b>${Sc.total != null ? ` · total ${fmtN(Sc.total, 2)}/12` : ''}` : ref ? `3 pts : ${dfT(dfTime(e.d, ref.v, 110))} · 2 pts : ${dfT(dfTime(e.d, ref.v, 100))}` : 'pas de VMA',
+        extra: obs ? `<div class="btn-row df-jrow"><button class="btn small ${np ? 'green' : ''}" data-action="dfPilOpen" data-sid="${s_.id}" data-i="${i}" data-pk="c${k}">👀 Piliers</button></div>` : '' }; }))}`;
 }
 DF_VIEWS.eval = { view: dfEvalView };
 DF_LINE.eval = (n, sid, i, e) => { const S_ = dfEvScore(n, sid, i, e); if (!S_) return ''; return `<div class="muted">${S_.t.map(t => dfT(t)).join(' · ')}${S_.total != null ? ` · <b>${fmtN(S_.total, 2)}/12</b>` : ''}</div>`; };
@@ -439,11 +467,9 @@ function dfChronoView(n, i, e){
   if (e.dep === 'af') return dfAfView(n, i, e);
   const nb = e.nb || 1, k = UI.dfK != null && UI.dfK < nb ? UI.dfK : 0, g = dfSelG(n, i), key = `c${n}-${i}-${g ?? 'all'}-${k}`, c = dfChr(key), list = dfExList(n, i, e);
   return `${dfGrpChips(n, i, e)}${nb > 1 ? `<div class="filters"><b>Course :</b>${Array.from({ length: nb }, (_, q) => `<button class="chip ${q === k ? 'on' : ''}" data-action="dfK" data-k="${q}">${q + 1}</button>`).join('')}</div>` : ''}
-    <p class="muted">Distance : <b>${fmtN(e.d, 0)} m</b>. Départ commun avec ▶, puis 🏁 à l'arrivée de chaque coureur. Ou saisissez le temps (minutes et secondes) avec ✎.</p>
-    ${dfChrHTML(key)}<div class="tiles df-wide">${list.map(s => { const x = dfX(n, s.id, i) || {}, cc = (x.c || [])[k] || {}, ref = dfVmaRef(n, s.id, i), v = cc.t ? e.d / cc.t * 3.6 : null, pct = cc.t && ref ? dfPctOf(e.d, cc.t, ref.v) : null;
-      return dfTile(s.id, `<span class="meta">${cc.t ? `<b>${fmtN(v, 1)} km/h</b>${pct != null ? ` · ${fmtN(pct, 0)} % VMA` : ''}` : ref ? `VMA ${fmtN(ref.v, 1)} · 100 % : ${dfMSs(dfTime(e.d, ref.v, 100))}` : 'pas de VMA'}</span>
-        <div class="btn-row">${cc.t ? '' : `<button class="btn green df-fin" data-action="dfFin" data-sid="${s.id}" data-i="${i}" data-k="${k}" data-key="${key}" ${c.run ? '' : 'disabled'}>🏁 Arrivée</button>`}
-          <button class="btn small" data-action="dfCTms" data-sid="${s.id}" data-i="${i}" data-k="${k}">✎ ${cc.t ? 'Corriger' : 'Temps'}</button></div>${dfAbBtn(n, i, s.id)}`, { cls: x.ab ? 'abd' : '', right: cc.t ? `<b class="df-tm">${dfTs(cc.t)}</b>` : '' }); }).join('')}</div>`;
+    <p class="muted">Distance : <b>${fmtN(e.d, 0)} m</b>. Départ commun avec ▶.</p>
+    ${dfChrHTML(key)}${dfArrGrid(n, i, k, key, 'dfFin', list.map(s_ => { const x = dfX(n, s_.id, i) || {}, cc = (x.c || [])[k] || {}, ref = dfVmaRef(n, s_.id, i), v = cc.t ? e.d / cc.t * 3.6 : null, pct = cc.t && ref ? dfPctOf(e.d, cc.t, ref.v) : null;
+      return { sid: s_.id, meta: cc.t ? `<b>${fmtN(v, 1)} km/h</b>${pct != null ? ` · ${fmtN(pct, 0)} % VMA` : ''}` : ref ? `VMA ${fmtN(ref.v, 1)} · 100 % : ${dfT(dfTime(e.d, ref.v, 100))}` : 'pas de VMA' }; }))}`;
 }
 
 /* =====================================================================
@@ -470,18 +496,18 @@ function dfAfView(n, i, e){
   const spread = arr.length > 1 ? arr[arr.length - 1].at - arr[0].at : null, noV = P.R.filter(r => r.tv == null);
   return `${dfGrpChips(n, i, e)}${nb > 1 ? `<div class="filters"><b>Course :</b>${Array.from({ length: nb }, (_, q) => `<button class="chip ${q === k ? 'on' : ''}" data-action="dfK" data-k="${q}">${q + 1}</button>`).join('')}</div>` : ''}
     <div class="card df-af"><div class="btn-row spread"><h3 style="margin:0 0 6px">🏁 All finishers · ${fmtN(e.d, 0)} m à ${e.pct || 90} % de VMA</h3>${dfVoiceBtn()}</div>
-      <p class="muted" style="margin:0">Les plus lents partent les premiers. Si chacun tient son temps visé, <b>tout le monde arrive ensemble</b>. Au top, le premier groupe part ; ensuite la tablette annonce les prénoms 10 s avant leur départ (« Léa et Tom, dans 10 secondes »), puis siffle au départ. Touchez 🏁 quand le coureur passe la ligne : son temps est calculé depuis <b>son</b> départ.</p>
+      <p class="muted" style="margin:0">Les plus lents partent les premiers. Si chacun tient son temps visé, <b>tout le monde arrive ensemble</b>. Au top, le premier groupe part ; ensuite la tablette annonce les prénoms 10 s avant leur départ (« Léa et Tom, dans 10 secondes »), puis siffle au départ. Le temps de chacun est calculé depuis <b>son</b> départ.</p>
       ${noV.length ? `<p class="warn-card card" style="margin:8px 0 0">⚠️ Sans VMA (départ au top, sans temps visé) : ${noV.map(r => esc(nameOf(r.sid))).join(', ')}</p>` : ''}</div>
     ${dfChrHTML(key)}<div class="df-afnext" data-afnext="${key}">${dfAfNextTxt(c, el)}</div>
-    <div class="card scroll-x"><div class="btn-row spread"><h3 style="margin:0">📋 Ordre des départs</h3><button class="btn small" data-action="dfAfSay" data-key="${key}">📣 Annoncer l'ordre</button></div>
+    <div class="btn-row"><button class="btn small" data-action="dfAfSay" data-key="${key}">📣 Annoncer l'ordre des départs</button></div>
+    <details class="card scroll-x"><summary><b>📋 Ordre des départs</b> <span class="muted">(tableau)</span></summary>
       <table class="tbl df-aftbl"><thead><tr><th>Départ</th><th>Coureur</th><th>Temps visé</th><th>Arrivée</th><th>Écart</th></tr></thead><tbody>
       ${P.R.map(r => { const x = dfX(n, r.sid, i) || {}, cc = (x.c || [])[k] || {}, ec = dfAfEcart(cc.t, r.tv);
         return `<tr class="${x.ab ? 'abd' : ''}"><td><b>${r.off ? '+' + dfT(r.off) : 'au top'}</b></td><td class="nm">${band(r.sid)}${esc(nameOf(r.sid))}${dfForme(n, r.sid) ? ' 😓' : ''}</td><td>${r.tv ? dfT(r.tv) : '—'}</td>
-          <td>${cc.t ? `<b>${dfMSs(cc.t)}</b>` : `<span data-afw="${key}" data-off="${r.off}">${dfAfWait(c, el, r.off)}</span>`}</td><td>${ec == null ? '' : `<b style="color:${dfAfCol(ec)}">${dfSgn(cc.t - r.tv)} s</b> <small>(${dfSgn(ec)} %)</small>`}</td></tr>`; }).join('')}</tbody></table></div>
-    <div class="tiles df-wide">${P.R.map(r => { const s = { id: r.sid }, x = dfX(n, r.sid, i) || {}, cc = (x.c || [])[k] || {}, ec = dfAfEcart(cc.t, r.tv);
-      return dfTile(s.id, `<span class="meta">${r.tv ? `visé <b>${dfT(r.tv)}</b> · ${r.off ? 'part +' + dfT(r.off) : 'au top'}` : 'pas de VMA · au top'}${ec != null ? ` · <b style="color:${dfAfCol(ec)}">${dfSgn(cc.t - r.tv)} s</b>` : ''}</span>
-        <div class="btn-row">${cc.t ? '' : `<button class="btn green df-fin" data-action="dfAfFin" data-sid="${r.sid}" data-i="${i}" data-k="${k}" data-key="${key}" data-off="${r.off}" data-tv="${r.tv || ''}" ${c.run ? '' : 'disabled'}>🏁 Arrivée</button>`}
-          <button class="btn small" data-action="dfCTms" data-sid="${r.sid}" data-i="${i}" data-k="${k}">✎ ${cc.t ? 'Corriger' : 'Temps'}</button></div>${dfAbBtn(n, i, r.sid)}`, { cls: x.ab ? 'abd' : '', right: cc.t ? `<b class="df-tm" style="${ec != null ? 'color:' + dfAfCol(ec) : ''}">${dfTs(cc.t)}</b>` : '' }); }).join('')}</div>
+          <td>${cc.t ? `<b>${dfMSs(cc.t)}</b>` : `<span data-afw="${key}" data-off="${r.off}">${dfAfWait(c, el, r.off)}</span>`}</td><td>${ec == null ? '' : `<b style="color:${dfAfCol(ec)}">${dfSgn(cc.t - r.tv)} s</b> <small>(${dfSgn(ec)} %)</small>`}</td></tr>`; }).join('')}</tbody></table></details>
+    ${dfArrGrid(n, i, k, key, 'dfAfFin', P.R.map(r => { const x = dfX(n, r.sid, i) || {}, cc = (x.c || [])[k] || {}, ec = dfAfEcart(cc.t, r.tv);
+      return { sid: r.sid, off: r.off, tv: r.tv, col: ec != null ? dfAfCol(ec) : '',
+        meta: cc.t ? (ec != null ? `visé ${dfT(r.tv)} · <b style="color:${dfAfCol(ec)}">${dfSgn(cc.t - r.tv)} s</b>` : '') : `${r.tv ? `visé <b>${dfT(r.tv)}</b> · ${r.off ? '+' + dfT(r.off) : 'au top'}` : 'pas de VMA · au top'} · <span data-afw="${key}" data-off="${r.off}">${dfAfWait(c, el, r.off)}</span>` }; }))}
     ${arr.length ? `<div class="card"><h3 style="margin:0 0 6px">🏁 Ordre d'arrivée</h3><ol class="df-afarr">${arr.map(r => { const ec = dfAfEcart(r.t, r.tv); return `<li>${band(r.sid)}<b>${esc(nameOf(r.sid))}</b> · ${dfMSs(r.t)}${ec != null ? ` · <b style="color:${dfAfCol(ec)}">${dfSgn(r.t - r.tv)} s</b>` : ''}</li>`; }).join('')}</ol>
       ${spread != null ? `<p class="df-afsp">Écart entre le premier et le dernier arrivé : <b>${dfT(spread)}</b>${spread <= 10 ? ' 🎉 la classe a très bien géré son allure !' : spread <= 30 ? ' 👍 allure plutôt bien gérée.' : ''}</p>` : ''}</div>` : ''}`;
 }
@@ -545,6 +571,24 @@ Object.assign(ACT, {
     if (t <= 0) return toast(`⏳ ${nameOf(d.sid)} n'est pas encore parti`);
     if (e && t < e.d / (26 / 3.6)) return toast('⚠️ Temps impossible (plus de 26 km/h) : attendez l\'arrivée');
     dfSetX(n, d.sid, +d.i, o => { o.c = o.c || []; o.c[+d.k] = { ...(o.c[+d.k] || {}), t, af: off, ...(d.tv ? { tv: +d.tv } : {}) }; }); beepShort(); rerender(); },
+  dfArr: d => { const now = Date.now(); if (UI._arrS === d.sid && now - (UI._arrT || 0) < 800) return; UI._arrS = d.sid; UI._arrT = now;
+    const n = curLesson(), i = +d.i, k = +d.k, x = dfX(n, d.sid, i) || {}, cc = (x.c || [])[k] || {}, c = dfChr(d.key);
+    if (x.ab) return toast('🚩 Abandon noté · appui long pour l\'annuler');
+    if (cc.t) { if (!c.run) return toast('Appui long sur la tuile pour modifier le temps');
+      dfSetX(n, d.sid, i, o => { delete o.c[k].t; }); toast(`↩ ${nameOf(d.sid)} repart`); return rerender(); }
+    if (!c.run) return toast('▶ Lancez d\'abord le chrono');
+    ACT[d.fin](d); },
+  dfArrMenu: d => { const n = curLesson(), i = +d.i, k = +d.k, x = dfX(n, d.sid, i) || {}, cc = (x.c || [])[k] || {};
+    const m = modal(`<h2>${esc(nameOf(d.sid))}</h2><p class="muted">${cc.t ? 'Temps : <b>' + dfMSs(cc.t) + '</b>' : 'Pas encore de temps'}${x.ab ? ' · 🚩 abandon noté' : ''}</p>
+      <div class="res-list"><button class="btn big" data-m="t">⏱ ${cc.t ? 'Modifier le temps' : 'Saisir le temps'}</button>
+      ${cc.t ? '<button class="btn" data-m="x">↩ Effacer le temps (il repart)</button>' : ''}
+      <button class="btn ${x.ab ? '' : 'red'}" data-m="a">${x.ab ? '✓ Annuler l\'abandon' : '🚩 Abandon'}</button></div>
+      <div class="btn-row spread" style="margin-top:10px"><span></span><button class="btn ghost" data-m="c">Fermer</button></div>`);
+    m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const w = b.dataset.m; closeModal();
+      if (w === 't') return ACT.dfCTms(d);
+      if (w === 'x') dfSetX(n, d.sid, i, o => { if (o.c && o.c[k]) delete o.c[k].t; });
+      if (w === 'a') dfSetX(n, d.sid, i, o => { o.ab = !o.ab; if (!o.ab) delete o.ab; });
+      rerender(); }); },
   dfAfSay: d => { dfAudioUnlock(); const c = dfChr(d.key); if (!c.af || !c.af.length) return; const G = {}; c.af.forEach(a => (G[a.off] = G[a.off] || []).push(a.nm));
     dfSay('Ordre des départs. ' + Object.entries(G).sort((a, b) => a[0] - b[0]).map(([o, L]) => (+o ? `À ${dfSayT(+o)} : ` : 'Au top : ') + L.join(', ')).join('. ') + '.'); toast('📣 Ordre des départs annoncé'); },
   dfFin: d => { const c = dfChr(d.key); if (!c.run) return; const t = r10(dfChrNow(c), 2), n = curLesson(), e = dfEx(n, +d.i);
